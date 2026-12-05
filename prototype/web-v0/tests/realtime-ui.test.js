@@ -9,6 +9,7 @@ const Realtime = require('../realtime-core.js');
 const MarketDecision = require('../market-decision.js');
 const TradeUX = require('../trade-ux.js');
 const RemoteComparison = require('../remote-comparison.js');
+const EventContext = require('../event-context.js');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -35,6 +36,8 @@ test('실시간 진입점과 30일 클래식은 서로 다른 엔트리 스크�
   assert.ok(html.indexOf('src="market-decision.js"') < html.indexOf('src="realtime-app.js"'));
   assert.ok(html.includes('src="remote-comparison.js"'));
   assert.ok(html.indexOf('src="remote-comparison.js"') < html.indexOf('src="realtime-app.js"'));
+  assert.ok(html.includes('src="event-context.js"'));
+  assert.ok(html.indexOf('src="event-context.js"') < html.indexOf('src="realtime-app.js"'));
   assert.ok(!html.includes('src="app.js"'));
   assert.ok(!html.includes('src="save-system.js"'));
   assert.ok(classic.includes('src="app.js"'));
@@ -42,7 +45,8 @@ test('실시간 진입점과 30일 클래식은 서로 다른 엔트리 스크�
   assert.ok(!classic.includes('src="realtime-app.js"'));
 });
 
-function launchApp() {
+function launchApp(setup) {
+  const GameClass = setup ? class extends Core.Game { constructor(options) { super(options); setup(this); } } : Core.Game;
   const elements = new Map();
   const storage = new Map();
   const downloads = [];
@@ -51,10 +55,13 @@ function launchApp() {
   function element() {
     const listeners = {};
     return {
-      style: {}, value: '', disabled: false,
+      style: {}, value: '', disabled: false, children: [],
       addEventListener(type, listener) { listeners[type] = listener; },
       dispatch(type) { listeners[type](); },
-      append() {}, appendChild() {}, replaceChildren() {}, click() {}, remove() {},
+      append(...nodes) { this.children.push(...nodes); },
+      appendChild(node) { this.children.push(node); return node; },
+      replaceChildren(...nodes) { this.children = nodes; },
+      click() {}, remove() {},
       querySelector: element
     };
   }
@@ -72,8 +79,9 @@ function launchApp() {
   document.getElementById('marketSort').value = 'default';
   vm.runInNewContext(app, {
     window: {
-      MerchantGlobeCore: Core, MerchantGlobeRealtime: Realtime, MerchantGlobeTradeUX: TradeUX,
+      MerchantGlobeCore: { ...Core, Game: GameClass }, MerchantGlobeRealtime: Realtime, MerchantGlobeTradeUX: TradeUX,
       MerchantGlobeMarketDecision: MarketDecision, MerchantGlobeRemoteComparison: RemoteComparison,
+      MerchantGlobeEventContext: EventContext,
       setInterval(callback) { tick = callback; }
     },
     document,
@@ -161,11 +169,72 @@ test('오프라인 복구 중 원격 비교는 숨기고 입력을 잠근다', (
   page.setTime(100000 + 600 * 60000);
   page.tick();
   assert.equal(page.elements.get('remoteCompareList').innerHTML, '');
+  assert.equal(page.elements.get('compareLocalEvents').innerHTML, '');
   assert.equal(page.elements.get('compareProduct').disabled, true);
   page.tick();
   page.tick();
   assert.equal(page.elements.get('compareProduct').disabled, false);
   assert.ok(page.elements.get('remoteCompareList').innerHTML.length > 0);
+});
+
+test('현지 사건 및 원격 소문이 비교에 연결되지만 미확인 가격과 종료일을 공개하지 않는다', () => {
+  const page = launchApp(game => {
+    game.events.push(
+      { id: 'local', cityId: 'seoul', productId: 'rice', title: '현지 축제', kind: 'demand', createdDay: 1, expiresDay: 3 },
+      { id: 'remote', cityId: 'busan', productId: 'rice', title: '숨은 축제', kind: 'demand', createdDay: 1, expiresDay: 4 }
+    );
+  });
+  const before = page.saved();
+  const local = page.elements.get('compareLocalEvents');
+  const remote = page.elements.get('remoteCompareList');
+  assert.ok(local.innerHTML.includes('현지 축제'));
+  assert.ok(local.innerHTML.includes('종료 예정 Day 3'));
+  assert.ok(remote.innerHTML.includes('시장 변동 소문'));
+  assert.ok(remote.innerHTML.includes('미확인 시세'));
+  assert.ok(!remote.innerHTML.includes('숨은 축제'));
+  assert.ok(!remote.innerHTML.includes('종료 예정 Day 4'));
+  const select = page.elements.get('compareProduct');
+  select.value = 'fish';
+  select.dispatch('change');
+  assert.ok(local.innerHTML.includes('현지 공개 사건 없음'));
+  assert.ok(!remote.innerHTML.includes('시장 변동 소문'));
+  assert.deepEqual(page.saved(), before);
+});
+
+test('상세 원격 정보는 도착일과 사건 종료일을 비교하되 추정 판매액을 조작하지 않는다', () => {
+  const page = launchApp(game => {
+    game.intelLevel = 2;
+    game.events.push({ id: 'remote', cityId: 'busan', productId: 'rice', title: '부산 축제', kind: 'demand', createdDay: 1, expiresDay: 1 });
+  });
+  const remote = page.elements.get('remoteCompareList').innerHTML;
+  assert.ok(remote.includes('부산 축제'));
+  assert.ok(remote.includes('도착 전 종료 예정'));
+  assert.ok(remote.includes('미확인 시세'));
+  assert.ok(!remote.includes('추정 손익'));
+});
+
+test('시장 동향 바로가기는 비교 상품만 바꾸며 운송 중에는 동작하지 않는다', () => {
+  const page = launchApp(game => {
+    game.intelLevel = 1;
+    game.events.push({ id: 'remote', cityId: 'busan', productId: 'fish', title: '숨은 축제', kind: 'demand', createdDay: 1, expiresDay: 4 });
+  });
+  const notices = page.elements.get('eventList');
+  const notice = notices.children[0];
+  assert.ok(notice.innerHTML.includes('부산 수산물 시장 보고'));
+  assert.ok(!notice.innerHTML.includes('숨은 축제'));
+  const button = notice.children.find(child => child.textContent === '이 상품 비교');
+  assert.ok(button);
+  const before = page.saved();
+  button.dispatch('click');
+  assert.equal(page.elements.get('compareProduct').value,'fish');
+  assert.deepEqual(page.saved(),before);
+  page.elements.get('routeList').children[0].dispatch('click');
+  assert.equal(page.elements.get('compareProduct').disabled,true);
+  assert.equal(page.elements.get('remoteCompareList').innerHTML,'');
+  assert.equal(page.elements.get('compareLocalEvents').innerHTML,'');
+  const transitSave = page.saved();
+  button.dispatch('click');
+  assert.deepEqual(page.saved(),transitSave);
 });
 
 console.log('\nAll Merchant Globe realtime UI contract tests passed.');
