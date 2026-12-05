@@ -66,6 +66,15 @@ jobs:
       - name: Run 100-game balance simulation
         run: npm run simulate:ci
 
+      - name: Run matched-seed realtime balance smoke experiment
+        run: npm run simulate:realtime:ci
+
+      - name: Upload realtime balance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: realtime-balance-report
+          path: prototype/web-v0/reports/realtime-balance-ci.json
+
       - name: Check Python server syntax
         run: python -m py_compile server.py
 

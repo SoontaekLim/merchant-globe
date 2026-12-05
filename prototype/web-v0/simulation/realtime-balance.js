@@ -91,12 +91,12 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline'}={}) {
   const end=START+days*SPEED;
   const result={seed,days,policy,trades:0,lossTrades:0,explorationTrips:0,explorationCost:0,idleDays:0,
     productNet:{},tradeRoutes:{},routePairs:{},investments:[],estimateError:[],informationAges:[],
-    weeklyAssets:[],routeSavings:0,visits:{seoul:1}};
+    periodicAssets:[],routeSavings:0,visits:{seoul:1}};
   let nextSample=7;
   const sample=()=>{
     const elapsed=(session.nowMs-START)/SPEED;
     if(elapsed>=nextSample||session.nowMs===end){
-      result.weeklyAssets.push({elapsedDays:elapsed,assets:game.totalAssets()});
+      result.periodicAssets.push({elapsedDays:elapsed,assets:game.totalAssets()});
       nextSample=(Math.floor(elapsed/7)+1)*7;
     }
   };
@@ -156,7 +156,7 @@ function merge(rows,key) {
   for(const row of rows) for(const [id,value] of Object.entries(row[key])) bump(out,id,value);
   return out;
 }
-function topShare(map,positiveOnly=false) {
+function topShare(map) {
   const entries=Object.entries(map).filter(([,v])=>v>0);
   entries.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
   const total=sum(entries.map(([,v])=>v));
