@@ -10,6 +10,7 @@ const MarketDecision = require('../market-decision.js');
 const TradeUX = require('../trade-ux.js');
 const RemoteComparison = require('../remote-comparison.js');
 const EventContext = require('../event-context.js');
+const GrowthPlan = require('../growth-plan.js');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -38,6 +39,8 @@ test('실시간 진입점과 30일 클래식은 서로 다른 엔트리 스크�
   assert.ok(html.indexOf('src="remote-comparison.js"') < html.indexOf('src="realtime-app.js"'));
   assert.ok(html.includes('src="event-context.js"'));
   assert.ok(html.indexOf('src="event-context.js"') < html.indexOf('src="realtime-app.js"'));
+  assert.ok(html.includes('src="growth-plan.js"'));
+  assert.ok(html.indexOf('src="growth-plan.js"') < html.indexOf('src="realtime-app.js"'));
   assert.ok(!html.includes('src="app.js"'));
   assert.ok(!html.includes('src="save-system.js"'));
   assert.ok(classic.includes('src="app.js"'));
@@ -81,7 +84,7 @@ function launchApp(setup) {
     window: {
       MerchantGlobeCore: { ...Core, Game: GameClass }, MerchantGlobeRealtime: Realtime, MerchantGlobeTradeUX: TradeUX,
       MerchantGlobeMarketDecision: MarketDecision, MerchantGlobeRemoteComparison: RemoteComparison,
-      MerchantGlobeEventContext: EventContext,
+      MerchantGlobeEventContext: EventContext, MerchantGlobeGrowthPlan: GrowthPlan,
       setInterval(callback) { tick = callback; }
     },
     document,
@@ -105,7 +108,7 @@ function launchApp(setup) {
 }
 
 test('긴 공백 직후 거래·속도 변경·내보내기는 같은 복구 제한을 적용한다', () => {
-  for (const [id, event] of [['upgradeCargoBtn', 'click'], ['speedSelect', 'change'], ['exportBtn', 'click']]) {
+  for (const [id, event] of [['upgradeCargoBtn', 'click'], ['upgradeTransportBtn', 'click'], ['speedSelect', 'change'], ['exportBtn', 'click']]) {
     const page = launchApp();
     const target = 100000 + 600 * 60000;
     page.setTime(target);
@@ -235,6 +238,32 @@ test('시장 동향 바로가기는 비교 상품만 바꾸며 운송 중에는 
   const transitSave = page.saved();
   button.dispatch('click');
   assert.deepEqual(page.saved(),transitSave);
+});
+
+test('성장 비교는 항로를 바꾸어도 저장을 변경하지 않으며 투자 후 즉시 갱신한다', () => {
+  const page = launchApp();
+  const before = page.saved();
+  const route = page.elements.get('routeBudgetCity');
+  route.value = 'shanghai';
+  route.dispatch('change');
+  assert.match(page.elements.get('growthContext').textContent,/상하이/);
+  assert.match(page.elements.get('growthTransportEstimate').textContent,/투자비 회수/);
+  assert.deepEqual(page.saved(), before);
+  page.elements.get('upgradeTransportBtn').dispatch('click');
+  assert.match(page.elements.get('growthTransport').textContent,/Lv.1/);
+  assert.match(page.elements.get('growthContext').textContent,/₩4,000/);
+  assert.equal(page.saved().actions.at(-1).type,'upgradeTransport');
+  assert.equal(page.elements.get('upgradeCargoBtn').disabled,true);
+  assert.equal(page.elements.get('upgradeTransportBtn').disabled,true);
+});
+
+test('운송 중 성장 투자 버튼이 모두 잠긴다', () => {
+  const page = launchApp();
+  page.elements.get('routeList').children[0].dispatch('click');
+  for (const id of ['upgradeCargoBtn','upgradeIntelBtn','upgradeTransportBtn']) {
+    assert.equal(page.elements.get(id).disabled,true);
+  }
+  assert.match(page.elements.get('growthTransportBudget').textContent,/투자 불가/);
 });
 
 console.log('\nAll Merchant Globe realtime UI contract tests passed.');

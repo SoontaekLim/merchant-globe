@@ -1,12 +1,13 @@
 (function () {
   'use strict';
 
-  const { Game, CITIES, PRODUCTS, INTEL_LEVELS } = window.MerchantGlobeCore;
+  const { Game, CITIES, PRODUCTS, INTEL_LEVELS, TRANSPORT_LEVELS } = window.MerchantGlobeCore;
   const TradeUX = window.MerchantGlobeTradeUX;
   const Realtime = window.MerchantGlobeRealtime;
   const MarketDecision = window.MerchantGlobeMarketDecision;
   const RemoteComparison = window.MerchantGlobeRemoteComparison;
   const EventContext = window.MerchantGlobeEventContext;
+  const GrowthPlan = window.MerchantGlobeGrowthPlan;
   const SAVE_KEY = 'merchant-globe.realtime.save.v1';
   const el = (id) => document.getElementById(id);
   const money = (value) => '₩' + Math.round(Number(value) || 0).toLocaleString('ko-KR');
@@ -143,6 +144,7 @@
       if (type === 'startTravel') notify(CITIES[result.to].name + ' 출발 · 도착까지 ' + formatSeconds(session.remainingMs()));
       if (type === 'upgradeCargo') notify('화물칸 ' + result.capacity + '칸으로 확장했습니다.');
       if (type === 'upgradeIntel') notify('정보망 Lv.' + result.level + '로 확장했습니다.');
+      if (type === 'upgradeTransport') notify('물류 효율 Lv.' + result.level + ' · 운송비 ' + result.discount + '% 절감');
       if (type === 'setSpeed') notify('시간 속도가 ' + formatSeconds(result.msPerDay) +
         '/일로 변경됐습니다. 현재 게임과 운송 진행을 유지합니다.');
       return result;
@@ -315,7 +317,7 @@
     el('cargoCount').textContent = used + ' / ' + game.capacity;
     el('cargoBar').style.width = Math.min(100, used * 100 / game.capacity) + '%';
     el('upgradeCost').textContent = money(game.cargoUpgradeCost());
-    el('upgradeCargoBtn').disabled = Boolean(session.transit) || catchingUp;
+    el('upgradeCargoBtn').disabled = Boolean(session.transit) || catchingUp || game.cash < game.cargoUpgradeCost();
     const body = el('inventoryList');
     body.replaceChildren();
     const owned = PRODUCTS.filter((product) => game.inventory[product.id].qty > 0);
@@ -375,6 +377,43 @@
       renderPreview();
       body.appendChild(card);
     }
+  }
+
+  function renderGrowth() {
+    const game = session.game;
+    const blocked = Boolean(session.transit) || catchingUp;
+    const plan = GrowthPlan.plan(game, blocked ? null : plannedCityId, INTEL_LEVELS, TRANSPORT_LEVELS);
+    const budget = item => {
+      if (!item.budget) return '최고 단계';
+      if (blocked) return '운송·복구 중 투자 불가';
+      if (!item.budget.affordable) return '투자비 부족 ' + money(-item.budget.cashAfter);
+      return '투자 후 현금 ' + money(item.budget.cashAfter) +
+        (item.budget.afterRoute === null ? '' : item.budget.afterRoute < 0
+          ? ' · 예정 항로비 부족 ' + money(-item.budget.afterRoute)
+          : ' · 예정 항로비 차감 후 ' + money(item.budget.afterRoute));
+    };
+    el('growthContext').textContent = '현재 현금 ' + money(game.cash) +
+      ' · 누적 성장 투자 ' + money(session.performanceTotals().investmentCost) +
+      (plan.route ? ' · 예정 항로 ' + CITIES[plan.route.to].name + ' (' + money(plan.route.cost) + ')' : '');
+    el('growthCargo').textContent = 'Lv.' + plan.cargo.level + ' · ' + plan.cargo.capacity + ' → ' + plan.cargo.nextCapacity + '칸';
+    el('growthCargoBudget').textContent = budget(plan.cargo);
+    el('growthIntel').textContent = 'Lv.' + game.intelLevel + ' · ' + (plan.intel.next
+      ? plan.intel.current.coverage + ' → ' + plan.intel.next.coverage + '개 상품/도시 · 갱신 ' +
+        (plan.intel.current.refreshDays === null ? '방문 기록' : plan.intel.current.refreshDays + '일') + ' → ' + plan.intel.next.refreshDays + '일'
+      : '최고 단계 · ' + plan.intel.current.coverage + '개 상품/도시');
+    el('growthIntelBudget').textContent = budget(plan.intel);
+    const transport = plan.transport;
+    el('growthTransport').textContent = 'Lv.' + transport.level + ' · 운송비 ' + transport.current.discount + '% 절감' +
+      (transport.next ? ' → ' + transport.next.discount + '%' : ' · 최고 단계');
+    el('growthTransportBudget').textContent = budget(transport);
+    el('growthTransportEstimate').textContent = transport.nextRoute
+      ? '예정 항로 ' + money(plan.route.cost) + ' → ' + money(transport.nextRoute.cost) +
+        ' · 1회 절감 ' + money(transport.saving) +
+        (transport.breakEvenTrips === null ? ' · 회수 횟수 계산 불가' : ' · 같은 비용 조건의 편도 ' + transport.breakEvenTrips + '회로 투자비 회수')
+      : transport.next ? '예정 항로 선택 후 절감액을 비교합니다.' : '추가 물류 투자 없음';
+    const button = el('upgradeTransportBtn');
+    button.disabled = blocked || !transport.budget || !transport.budget.affordable;
+    button.textContent = transport.next ? '투자 ' + money(transport.cost) : '최고 단계';
   }
 
   function renderRoutes() {
@@ -573,6 +612,7 @@
     renderRoutes();
     renderIntel();
     renderRemoteComparison();
+    renderGrowth();
     renderEventsAndLog();
   }
 
@@ -622,6 +662,7 @@
           recentActions: session.actions
         },
         summary: {
+          transportUpgradeLevel: game.transportUpgradeLevel,
           economicDay: game.day, cityId: game.cityId,
           transit: session.transit, cash: game.cash,
           totalAssets: game.totalAssets(), cargoUsed: game.cargoUsed(),
@@ -676,12 +717,14 @@
   el('routeBudgetCity').addEventListener('change', () => {
     plannedCityId = el('routeBudgetCity').value;
     renderMarket();
+    renderGrowth();
   });
   el('intelCity').addEventListener('change', () => {
     selectedIntelCity = el('intelCity').value;
     renderIntel();
   });
   el('upgradeCargoBtn').addEventListener('click', () => act('upgradeCargo', {}));
+  el('upgradeTransportBtn').addEventListener('click', () => act('upgradeTransport', {}));
   el('upgradeIntelBtn').addEventListener('click', () => act('upgradeIntel', {}));
   el('saveBtn').addEventListener('click', () => sync(Date.now(), true));
   el('exportBtn').addEventListener('click', exportLog);
