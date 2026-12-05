@@ -55,10 +55,13 @@ function launchApp(setup) {
   function element() {
     const listeners = {};
     return {
-      style: {}, value: '', disabled: false,
+      style: {}, value: '', disabled: false, children: [],
       addEventListener(type, listener) { listeners[type] = listener; },
       dispatch(type) { listeners[type](); },
-      append() {}, appendChild() {}, replaceChildren() {}, click() {}, remove() {},
+      append(...nodes) { this.children.push(...nodes); },
+      appendChild(node) { this.children.push(node); return node; },
+      replaceChildren(...nodes) { this.children = nodes; },
+      click() {}, remove() {},
       querySelector: element
     };
   }
@@ -208,6 +211,30 @@ test('상세 원격 정보는 도착일과 사건 종료일을 비교하되 추�
   assert.ok(remote.includes('도착 전 종료 예정'));
   assert.ok(remote.includes('미확인 시세'));
   assert.ok(!remote.includes('추정 손익'));
+});
+
+test('시장 동향 바로가기는 비교 상품만 바꾸며 운송 중에는 동작하지 않는다', () => {
+  const page = launchApp(game => {
+    game.intelLevel = 1;
+    game.events.push({ id: 'remote', cityId: 'busan', productId: 'fish', title: '숨은 축제', kind: 'demand', createdDay: 1, expiresDay: 4 });
+  });
+  const notices = page.elements.get('eventList');
+  const notice = notices.children[0];
+  assert.ok(notice.innerHTML.includes('부산 수산물 시장 보고'));
+  assert.ok(!notice.innerHTML.includes('숨은 축제'));
+  const button = notice.children.find(child => child.textContent === '이 상품 비교');
+  assert.ok(button);
+  const before = page.saved();
+  button.dispatch('click');
+  assert.equal(page.elements.get('compareProduct').value,'fish');
+  assert.deepEqual(page.saved(),before);
+  page.elements.get('routeList').children[0].dispatch('click');
+  assert.equal(page.elements.get('compareProduct').disabled,true);
+  assert.equal(page.elements.get('remoteCompareList').innerHTML,'');
+  assert.equal(page.elements.get('compareLocalEvents').innerHTML,'');
+  const transitSave = page.saved();
+  button.dispatch('click');
+  assert.deepEqual(page.saved(),transitSave);
 });
 
 console.log('\nAll Merchant Globe realtime UI contract tests passed.');

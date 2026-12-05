@@ -518,7 +518,10 @@
     const body = el('eventList');
     body.replaceChildren();
     const notices = events.map((event) => ({
-      title: event.title, detail: event.description, productId: event.productId
+      title: event.precision === 'partial'
+        ? CITIES[event.cityId].name + ' ' + game.getProduct(event.productId).name + ' 시장 보고'
+        : event.title,
+      detail: event.description, productId: event.productId
     })).concat(routes.map((event) => ({
       title: event.title, detail: event.description
     })));
