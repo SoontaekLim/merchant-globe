@@ -13,7 +13,7 @@
   const WEEKLY_HISTORY_LIMIT = 52;
   const LOCAL_MARKET_DIARY_LIMIT = 8;
   const UNLIMITED_DAY = Number.MAX_SAFE_INTEGER;
-  const TYPES = Object.freeze(['buy', 'sell', 'upgradeCargo', 'upgradeIntel', 'startTravel', 'setSpeed']);
+  const TYPES = Object.freeze(['buy', 'sell', 'upgradeCargo', 'upgradeIntel', 'upgradeTransport', 'startTravel', 'setSpeed']);
   const COUNTS_AND_COSTS = ['buys', 'sells', 'trips', 'unitsBought', 'unitsSold', 'transportCost', 'investmentCost'];
   const PERFORMANCE_FIELDS = [...COUNTS_AND_COSTS, 'realizedProfit'];
 
@@ -292,7 +292,7 @@
       } else if (type === 'startTravel') {
         delta.trips = 1;
         delta.transportCost = result.cost;
-      } else if (type === 'upgradeCargo' || type === 'upgradeIntel') {
+      } else if (type === 'upgradeCargo' || type === 'upgradeIntel' || type === 'upgradeTransport') {
         delta.investmentCost = result.cost;
         this.investmentTotal += result.cost;
       }
@@ -428,7 +428,7 @@
         result = clone(this.transit);
         action = { type, atMs: this.nowMs, destinationId };
       } else {
-        result = type === 'upgradeCargo' ? this.game.upgradeCargo() : this.game.upgradeIntel();
+        result = this.game[type]();
         action = { type, atMs: this.nowMs };
       }
 

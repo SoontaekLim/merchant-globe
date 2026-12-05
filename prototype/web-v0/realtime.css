@@ -157,3 +157,12 @@
 .rt-compare-local { display: grid; gap: 5px; margin: 8px 0; }
 .rt-compare-local > strong { color: var(--text); font-size: .78rem; }
 .rt-event-compare { align-self: start; justify-self: start; min-height: 32px; font-size: .72rem; padding: 5px 9px; }
+
+/* v0.8: compare capital investment with remaining trade funds. */
+.rt-growth-panel { display: grid; gap: 8px; min-width: 0; }
+.rt-growth-panel h2, .rt-growth-panel p { margin: 0; }
+.rt-growth-card { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 9px; background: rgba(17,34,49,.55); min-width: 0; }
+.rt-growth-card > strong { font-size: .85rem; }
+.rt-growth-card > p:not(.rt-quote) { font-size: .76rem; overflow-wrap: anywhere; }
+.rt-growth-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: .75rem; }
+.rt-growth-action button { min-height: 36px; font-size: .75rem; }
