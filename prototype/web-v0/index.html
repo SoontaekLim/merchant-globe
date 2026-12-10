@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Merchant Globe 0.7.3 — 실시간 무역</title>
+  <title>Merchant Globe 0.8.0 — 실시간 무역</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="realtime.css" />
 </head>
@@ -12,7 +12,7 @@
 <div class="app-shell rt-app">
   <header class="topbar rt-topbar">
     <div>
-      <p class="eyebrow">MERCHANT GLOBE · REAL-TIME PROTOTYPE 0.7.3</p>
+      <p class="eyebrow">MERCHANT GLOBE · REAL-TIME PROTOTYPE 0.8.0</p>
       <h1>Merchant Globe</h1>
       <p class="muted">시장과 운송이 거래와 무관하게 진행되는 지속형 무역 시뮬레이션</p>
     </div>
@@ -101,6 +101,31 @@
       </section>
 
       <aside class="rt-side-stack">
+        <section class="panel rt-growth-panel" aria-label="상인 성장 투자">
+          <p class="section-label">MERCHANT GROWTH</p>
+          <h2>상인 성장 · 재투자</h2>
+          <p id="growthContext" class="rt-helper muted"></p>
+          <div class="rt-growth-card">
+            <strong>화물칸 확장</strong>
+            <p id="growthCargo"></p>
+            <p id="growthCargoBudget" class="rt-quote"></p>
+            <div class="rt-growth-action"><span id="upgradeCost">₩8,000</span><button id="upgradeCargoBtn" class="secondary-button" type="button">확장 +5칸</button></div>
+          </div>
+          <div class="rt-growth-card">
+            <strong>시장 정보망</strong>
+            <p id="growthIntel"></p>
+            <p id="growthIntelBudget" class="rt-quote"></p>
+            <div class="rt-growth-action"><button id="upgradeIntelBtn" class="secondary-button" type="button">정보망 확장</button></div>
+          </div>
+          <div class="rt-growth-card">
+            <strong>물류 효율</strong>
+            <p id="growthTransport"></p>
+            <p id="growthTransportEstimate" class="rt-quote"></p>
+            <p id="growthTransportBudget" class="rt-quote"></p>
+            <div class="rt-growth-action"><button id="upgradeTransportBtn" class="secondary-button" type="button">투자</button></div>
+          </div>
+          <p class="rt-helper muted">투자비는 즉시 지출됩니다. 예정 항로비 차감 후 잔액은 참고값이며, 남은 상품 매입 자금도 고려하세요. 물류 회수 횟수는 현재 항로·사건 조건이 동일하다는 가정입니다.</p>
+        </section>
         <section class="panel">
           <div class="panel-heading compact">
             <div><p class="section-label">CARGO</p><h2>화물칸 · 직접 판매</h2></div>
@@ -108,10 +133,7 @@
           </div>
           <div class="progress"><div id="cargoBar"></div></div>
           <div id="inventoryList" class="inventory-list"></div>
-          <div class="upgrade-box">
-            <div><strong>화물칸 +5</strong><span id="upgradeCost">₩8,000</span></div>
-            <button id="upgradeCargoBtn" class="secondary-button" type="button">확장</button>
-          </div>
+
         </section>
 
         <section class="panel">
@@ -127,7 +149,7 @@
           </div>
           <div class="rt-intel-top">
             <span id="intelLevelText" class="muted">정보망 Lv.0</span>
-            <button id="upgradeIntelBtn" class="secondary-button" type="button">정보망 확장</button>
+
           </div>
           <label class="rt-intel-label" for="intelCity">시세를 확인할 도시
             <select id="intelCity"></select>
@@ -194,6 +216,7 @@
 <script src="market-decision.js"></script>
 <script src="remote-comparison.js"></script>
 <script src="event-context.js"></script>
+<script src="growth-plan.js"></script>
 <script src="realtime-app.js"></script>
 </body>
 </html>

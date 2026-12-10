@@ -61,6 +61,14 @@
     { level: 3, name: '글로벌 정보망', coverage: 12, refreshDays: 1, cost: null }
   ];
 
+  // Real-time growth experiment; level 0 preserves classic economics.
+  const TRANSPORT_LEVELS = Object.freeze([
+    Object.freeze({ discount: 0, cost: 0 }),
+    Object.freeze({ discount: 10, cost: 4000 }),
+    Object.freeze({ discount: 20, cost: 9000 }),
+    Object.freeze({ discount: 30, cost: 18000 })
+  ]);
+
   const ROUTES = {
     seoul: { busan: [380, 1], fukuoka: [620, 2], osaka: [760, 2], shanghai: [980, 3] },
     busan: { seoul: [380, 1], fukuoka: [320, 1], osaka: [470, 1], shanghai: [730, 2] },
@@ -117,6 +125,7 @@
       this.cash = 10000;
       this.capacity = 20;
       this.cargoUpgradeLevel = 0;
+      this.transportUpgradeLevel = 0;
       this.intelLevel = 0;
       this.intelSnapshots = {};
       this.inventory = {};
@@ -182,6 +191,7 @@
         cash: this.cash,
         capacity: this.capacity,
         cargoUpgradeLevel: this.cargoUpgradeLevel,
+        transportUpgradeLevel: this.transportUpgradeLevel,
         intelLevel: this.intelLevel,
         intelSnapshots: deepClone(this.intelSnapshots),
         inventory: deepClone(this.inventory),
@@ -206,6 +216,7 @@
         cash: this.cash,
         capacity: this.capacity,
         cargoUpgradeLevel: this.cargoUpgradeLevel,
+        transportUpgradeLevel: this.transportUpgradeLevel,
         intelLevel: this.intelLevel,
         intelSnapshots: this.intelSnapshots,
         inventory: this.inventory,
@@ -226,6 +237,9 @@
           !Number.isFinite(source.cash) || source.cash < 0 ||
           !Number.isFinite(source.capacity) || source.capacity < 1 ||
           !Number.isInteger(source.cargoUpgradeLevel) || source.cargoUpgradeLevel < 0 ||
+          (Object.hasOwn(source, 'transportUpgradeLevel') &&
+            (!Number.isInteger(source.transportUpgradeLevel) || source.transportUpgradeLevel < 0 ||
+              source.transportUpgradeLevel >= TRANSPORT_LEVELS.length)) ||
           !Number.isInteger(source.intelLevel) || source.intelLevel < 0 ||
           source.intelLevel >= INTEL_LEVELS.length ||
           !source.market || !source.marketDynamics || !source.inventory ||
@@ -235,6 +249,7 @@
         throw new Error('체크포인트 경제 상태가 올바르지 않습니다.');
       }
       const state = deepClone(source);
+      if (!Object.hasOwn(state, 'transportUpgradeLevel')) state.transportUpgradeLevel = 0;
       for (const cityId of Object.keys(CITIES)) {
         if (!state.market[cityId] || !state.marketDynamics[cityId]) {
           throw new Error('체크포인트 도시 상태가 누락되었습니다.');
@@ -277,7 +292,7 @@
       this.rng.setState(state.rngState);
       const fields = [
         'day', 'maxDay', 'cityId', 'cash', 'capacity', 'cargoUpgradeLevel',
-        'intelLevel', 'intelSnapshots', 'inventory', 'market', 'marketDynamics',
+        'transportUpgradeLevel', 'intelLevel', 'intelSnapshots', 'inventory', 'market', 'marketDynamics',
         'events', 'routeEvents', 'logs', 'gameOver', 'stats'
       ];
       fields.forEach((field) => { this[field] = state[field]; });
@@ -295,7 +310,8 @@
       return [from, to].sort().join(':');
     }
 
-    routeInfo(from, to) {
+    routeInfo(from, to, transportLevel = this.transportUpgradeLevel) {
+      if (!Number.isInteger(transportLevel) || !TRANSPORT_LEVELS[transportLevel]) throw new Error('물류 단계가 올바르지 않습니다.');
       const base = this.getRoute(from, to);
       if (!base) return null;
       const [baseCost, baseDays] = base;
@@ -309,7 +325,7 @@
       });
       return {
         from, to, baseCost, baseDays,
-        cost: Math.max(0, Math.round((baseCost * costMultiplier) / 10) * 10),
+        cost: Math.max(0, Math.round((baseCost * costMultiplier * (1 - TRANSPORT_LEVELS[transportLevel].discount / 100)) / 10) * 10),
         days: Math.max(1, baseDays + daysDelta),
         costMultiplier,
         daysDelta,
@@ -825,6 +841,23 @@
       return 8000 + this.cargoUpgradeLevel * 7000;
     }
 
+    transportUpgradeCost() {
+      const next = TRANSPORT_LEVELS[this.transportUpgradeLevel + 1];
+      return next ? next.cost : null;
+    }
+
+    upgradeTransport() {
+      this.ensureActive();
+      const cost = this.transportUpgradeCost();
+      if (cost === null) throw new Error('물류 효율이 이미 최고 단계입니다.');
+      if (this.cash < cost) throw new Error('물류 투자비가 부족합니다.');
+      this.cash -= cost;
+      this.transportUpgradeLevel += 1;
+      const discount = TRANSPORT_LEVELS[this.transportUpgradeLevel].discount;
+      this.addLog(`물류 효율 Lv.${this.transportUpgradeLevel} · 운송비 ${discount}% 절감`);
+      return { cost, level: this.transportUpgradeLevel, discount };
+    }
+
     ensureActive() {
       if (this.gameOver) throw new Error('이번 거래 기간이 종료되었습니다. 새 게임을 시작하세요.');
     }
@@ -840,7 +873,7 @@
     }
   }
 
-  const api = { Game, PRODUCTS, CITIES, ROUTES, INTEL_LEVELS };
+  const api = { Game, PRODUCTS, CITIES, ROUTES, INTEL_LEVELS, TRANSPORT_LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.MerchantGlobeCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
