@@ -57,6 +57,7 @@ function launchApp(setup) {
   let now = 100000;
   function element() {
     const listeners = {};
+    const selectors = new Map();
     return {
       style: {}, value: '', disabled: false, children: [],
       addEventListener(type, listener) { listeners[type] = listener; },
@@ -65,7 +66,10 @@ function launchApp(setup) {
       appendChild(node) { this.children.push(node); return node; },
       replaceChildren(...nodes) { this.children = nodes; },
       click() {}, remove() {},
-      querySelector: element
+      querySelector(selector) {
+        if (!selectors.has(selector)) selectors.set(selector, element());
+        return selectors.get(selector);
+      }
     };
   }
   const document = {
@@ -264,6 +268,77 @@ test('운송 중 성장 투자 버튼이 모두 잠긴다', () => {
     assert.equal(page.elements.get(id).disabled,true);
   }
   assert.match(page.elements.get('growthTransportBudget').textContent,/투자 불가/);
+});
+
+// Make the tick boundary deterministic without changing production economy rules.
+function reserveTestPage(priceAfter, routeAfter, keep = true) {
+  let game;
+  const page = launchApp(instance => {
+    game = instance;
+    const originalPrice = game.executionPrice.bind(game);
+    const originalRoute = game.routeInfo.bind(game);
+    game.executionPrice = (city, product, qty, side) =>
+      city === 'seoul' && product === 'rice' && side === 'buy'
+        ? (game.day === 1 ? 800 : priceAfter)
+        : originalPrice(city, product, qty, side);
+    game.routeInfo = (from, to) => {
+      const route = originalRoute(from, to);
+      return route && from === 'seoul' && to === 'busan'
+        ? { ...route, cost: game.day === 1 ? 2000 : routeAfter }
+        : route;
+    };
+  });
+  const checkbox = page.elements.get('keepTravelCost');
+  checkbox.checked = keep;
+  const select = page.elements.get('routeBudgetCity');
+  select.value = 'busan';
+  select.dispatch('change');
+  const card = page.elements.get('marketList').children[0];
+  const button = card.querySelector('.rt-max');
+  assert.equal(button.disabled, false);
+  assert.ok(card.innerHTML.includes(keep ? '이동비 확보 10개' : '최대 12개'));
+  page.setTime(160000); // click on the next economic day before the timer renders
+  return { page, game, button };
+}
+
+for (const [label, priceAfter, routeAfter, expected] of [
+  ['상품 가격 상승', 900, 2000, 8],
+  ['항로 비용 상승', 800, 3000, 8],
+  ['가격과 항로 비용 동시 상승', 900, 3000, 7],
+  ['가격 하락 시 표시 수량 초과 방지', 600, 2000, 10]
+]) {
+  test('이동비 확보 매입: ' + label, () => {
+    const { page, game, button } = reserveTestPage(priceAfter, routeAfter);
+    button.dispatch('click');
+    assert.equal(game.day, 2);
+    assert.equal(game.inventory.rice.qty, expected);
+    assert.equal(game.cash, 10000 - expected * priceAfter);
+    assert.ok(game.cash >= routeAfter);
+    const action = page.saved().actions.at(-1);
+    assert.equal(action.type, 'buy');
+    assert.equal(action.qty, expected);
+    assert.equal(action.control, 'reserve_max_buy');
+    assert.ok(page.elements.get('toast').textContent.includes('확보'));
+    if (expected < 10) assert.ok(page.elements.get('toast').textContent.includes('수량 조정'));
+  });
+}
+
+test('이동비 확보 가능 수량이 0이면 매입 행동을 기록하지 않는다', () => {
+  const { page, game, button } = reserveTestPage(800, 10000);
+  button.dispatch('click');
+  assert.equal(game.day, 2);
+  assert.equal(game.inventory.rice.qty, 0);
+  assert.equal(game.cash, 10000);
+  assert.ok(!page.saved().actions.some(action => action.type === 'buy'));
+  assert.ok(page.elements.get('toast').textContent.includes('매입할 수 없습니다'));
+});
+
+test('일반 최대 매입은 이동비 확보 조건을 강제하지 않는다', () => {
+  const { page, game, button } = reserveTestPage(800, 3000, false);
+  button.dispatch('click');
+  assert.equal(game.inventory.rice.qty, 12);
+  assert.equal(game.cash, 400);
+  assert.equal(page.saved().actions.at(-1).control, 'max_buy');
 });
 
 console.log('\nAll Merchant Globe realtime UI contract tests passed.');

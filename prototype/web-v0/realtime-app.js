@@ -133,11 +133,31 @@
       return null;
     }
     try {
+      let reserveCost = null;
+      let adjusted = false;
+      if (type === 'buy' && data.control === 'reserve_max_buy') {
+        const game = session.game;
+        if (session.transit || data.originCityId !== game.cityId || data.destinationId !== plannedCityId) {
+          throw new Error('시장 또는 예정 항로가 변경되었습니다. 새 견적을 확인하세요.');
+        }
+        const route = game.routeInfo(game.cityId, data.destinationId);
+        if (!route) throw new Error('이동 가능한 예정 항로가 없습니다.');
+        reserveCost = route.cost;
+        // The click may cross an economic tick. Requote after sync at the
+        // exact timestamp used by perform(), without increasing the shown qty.
+        const safeMax = TradeUX.maxBuyWithinBudget(game, data.productId, game.cash - reserveCost);
+        const qty = Math.min(data.qty, safeMax);
+        if (qty < 1) throw new Error('현재 시세와 이동비로는 이동비를 확보하며 매입할 수 없습니다.');
+        adjusted = qty !== data.qty;
+        data = { ...data, qty };
+      }
       const result = session.perform(type, data, now);
       store();
       render();
       if (type === 'buy') notify(PRODUCTS.find((p) => p.id === data.productId).name +
-        ' ' + data.qty + '개 매입 ' + money(result.total) + ' · 현금 ' + money(session.game.cash));
+        ' ' + result.qty + '개 매입 ' + money(result.total) + ' · 현금 ' + money(session.game.cash) +
+        (reserveCost === null ? '' : ' · 현재 이동비 ' + money(reserveCost) + ' 확보') +
+        (adjusted ? ' · 최신 견적으로 수량 조정' : ''));
       if (type === 'sell') notify(PRODUCTS.find((p) => p.id === data.productId).name +
         ' ' + data.qty + '개 판매 ' + money(result.revenue) +
         ' · 실현손익 ' + signed(result.profit) + ' · 현금 ' + money(session.game.cash));
@@ -216,6 +236,8 @@
       return;
     }
     const keepCost = el('keepTravelCost').checked;
+    const renderedCityId = game.cityId;
+    const reserveDestinationId = plannedCityId;
     const sortMode = el('marketSort').value;
     const sortHelp = {
       default: '상품 기본 순서 · 현지 관측 기록은 매입 추천이 아닙니다.',
@@ -303,7 +325,8 @@
       sellAll.disabled = item.qty === 0;
       buy.addEventListener('click', () => act('buy', { productId: product.id, qty: requested, surface: 'market', control: quantityMode }));
       buyMax.addEventListener('click', () => act('buy', {
-        productId: product.id, qty: max, surface: 'market', control: keepCost ? 'reserve_max_buy' : 'max_buy'
+        productId: product.id, qty: max, surface: 'market', control: keepCost ? 'reserve_max_buy' : 'max_buy',
+        originCityId: renderedCityId, destinationId: reserveDestinationId
       }));
       sell.addEventListener('click', () => act('sell', { productId: product.id, qty: requested, surface: 'market', control: quantityMode }));
       sellAll.addEventListener('click', () => act('sell', { productId: product.id, qty: item.qty, surface: 'market', control: 'sell_all' }));
