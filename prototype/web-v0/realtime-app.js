@@ -6,6 +6,7 @@
   const Realtime = window.MerchantGlobeRealtime;
   const MarketDecision = window.MerchantGlobeMarketDecision;
   const RemoteComparison = window.MerchantGlobeRemoteComparison;
+  const EventContext = window.MerchantGlobeEventContext;
   const SAVE_KEY = 'merchant-globe.realtime.save.v1';
   const el = (id) => document.getElementById(id);
   const money = (value) => '₩' + Math.round(Number(value) || 0).toLocaleString('ko-KR');
@@ -131,11 +132,31 @@
       return null;
     }
     try {
+      let reserveCost = null;
+      let adjusted = false;
+      if (type === 'buy' && data.control === 'reserve_max_buy') {
+        const game = session.game;
+        if (session.transit || data.originCityId !== game.cityId || data.destinationId !== plannedCityId) {
+          throw new Error('시장 또는 예정 항로가 변경되었습니다. 새 견적을 확인하세요.');
+        }
+        const route = game.routeInfo(game.cityId, data.destinationId);
+        if (!route) throw new Error('이동 가능한 예정 항로가 없습니다.');
+        reserveCost = route.cost;
+        // The click may cross an economic tick. Requote after sync at the
+        // exact timestamp used by perform(), without increasing the shown qty.
+        const safeMax = TradeUX.maxBuyWithinBudget(game, data.productId, game.cash - reserveCost);
+        const qty = Math.min(data.qty, safeMax);
+        if (qty < 1) throw new Error('현재 시세와 이동비로는 이동비를 확보하며 매입할 수 없습니다.');
+        adjusted = qty !== data.qty;
+        data = { ...data, qty };
+      }
       const result = session.perform(type, data, now);
       store();
       render();
       if (type === 'buy') notify(PRODUCTS.find((p) => p.id === data.productId).name +
-        ' ' + data.qty + '개 매입 ' + money(result.total) + ' · 현금 ' + money(session.game.cash));
+        ' ' + result.qty + '개 매입 ' + money(result.total) + ' · 현금 ' + money(session.game.cash) +
+        (reserveCost === null ? '' : ' · 현재 이동비 ' + money(reserveCost) + ' 확보') +
+        (adjusted ? ' · 최신 견적으로 수량 조정' : ''));
       if (type === 'sell') notify(PRODUCTS.find((p) => p.id === data.productId).name +
         ' ' + data.qty + '개 판매 ' + money(result.revenue) +
         ' · 실현손익 ' + signed(result.profit) + ' · 현금 ' + money(session.game.cash));
@@ -188,6 +209,15 @@
       (budget < 0 ? ' (이동비 부족 ' + money(-budget) + ')' : '');
   }
 
+  function eventContextHtml(rows, emptyText = '') {
+    if (!rows.length) return emptyText ? '<p class="rt-quote">' + escapeText(emptyText) + '</p>' : '';
+    return '<div class="rt-event-context">' + rows.map(row =>
+      '<div><strong>' + escapeText(row.label) + '</strong>' +
+      (row.timing ? '<span>' + escapeText(row.timing) + '</span>' : '') +
+      (row.observation ? '<span>' + escapeText(row.observation) + '</span>' : '') +
+      '</div>').join('') + '</div>';
+  }
+
   function renderMarket() {
     const game = session.game;
     el('marketCity').textContent = CITIES[game.cityId].name;
@@ -204,6 +234,8 @@
       return;
     }
     const keepCost = el('keepTravelCost').checked;
+    const renderedCityId = game.cityId;
+    const reserveDestinationId = plannedCityId;
     const sortMode = el('marketSort').value;
     const sortHelp = {
       default: '상품 기본 순서 · 현지 관측 기록은 매입 추천이 아닙니다.',
@@ -215,7 +247,9 @@
       PRODUCTS.map((product) => ({ product, trend: session.localMarketTrend(product.id) })),
       sortMode
     );
+    const rumors = game.marketRumors();
     productRows.forEach(({ product, trend }) => {
+      const localEvents = EventContext.forMarket(rumors, game.cityId, product.id, game.day);
       const info = game.marketInfo(game.cityId, product.id);
       const item = game.inventory[product.id];
       const baseline = product.basePrice * CITIES[game.cityId].modifiers[product.id];
@@ -258,6 +292,7 @@
         '<div class="rt-price-position"><span>' + escapeText(band.label) + '</span>' +
         (band.eligible ? '<div class="rt-price-position-track" aria-hidden="true"><i style="left:' +
           band.position.toFixed(1) + '%"></i></div>' : '') + '</div>' +
+        eventContextHtml(localEvents) +
         '<div class="rt-pair"><button class="rt-buy buy-button" type="button">매입 ' + requested + '개</button>' +
         '<button class="rt-max secondary-button" type="button">' +
         (keepCost ? '이동비 확보 ' : '최대 ') + max + '개</button></div>' +
@@ -288,7 +323,8 @@
       sellAll.disabled = item.qty === 0;
       buy.addEventListener('click', () => act('buy', { productId: product.id, qty: requested, surface: 'market', control: quantityMode }));
       buyMax.addEventListener('click', () => act('buy', {
-        productId: product.id, qty: max, surface: 'market', control: keepCost ? 'reserve_max_buy' : 'max_buy'
+        productId: product.id, qty: max, surface: 'market', control: keepCost ? 'reserve_max_buy' : 'max_buy',
+        originCityId: renderedCityId, destinationId: reserveDestinationId
       }));
       sell.addEventListener('click', () => act('sell', { productId: product.id, qty: requested, surface: 'market', control: quantityMode }));
       sellAll.addEventListener('click', () => act('sell', { productId: product.id, qty: item.qty, surface: 'market', control: 'sell_all' }));
@@ -434,7 +470,9 @@
     const qtyInput = el('compareQty');
     const summary = el('compareSummary');
     const area = el('remoteCompareList');
+    const localContext = el('compareLocalEvents');
     area.innerHTML = '';
+    localContext.innerHTML = '';
     const blocked = Boolean(session.transit) || catchingUp;
     productSelect.disabled = modeSelect.disabled = qtyInput.disabled = blocked;
     if (blocked) {
@@ -446,7 +484,11 @@
     const result = RemoteComparison.compare(game, Object.keys(CITIES), product.id, qtyInput.value, mode, TradeUX);
     summary.textContent = CITIES[game.cityId].name + ' · ' + product.name + ' ' + result.qty + '개 · ' +
       (result.basis === null ? result.reason : (mode === 'buy' ? '현재 매입 견적 ' : '보유 평균 매입원가 ') + money(result.basis));
+    const rumors = game.marketRumors();
+    localContext.innerHTML = eventContextHtml(
+      EventContext.forMarket(rumors, game.cityId, product.id, game.day), '현지 공개 사건 없음');
     area.innerHTML = result.rows.map(row => {
+      const events = EventContext.forMarket(rumors, row.cityId, product.id, game.day, row.days, row.capturedDay);
       const known = row.observedPrice !== null;
       const available = result.basis !== null && row.affordable;
       return '<article class="rt-product-card rt-compare-card"><strong>' + escapeText(CITIES[row.cityId].name) + '</strong>' +
@@ -460,7 +502,8 @@
           !known ? '손익 추정 불가' : '관측가 기준 추정 판매액 ' + money(row.revenue)) + '</p>' +
         (row.net === null ? '' : '<p class="rt-quote">운송비 차감 추정 손익 <strong class="' +
           (row.net >= 0 ? 'positive' : 'negative') + '">' + signed(row.net) +
-          '</strong> · 이동 1일당 ' + signed(row.netPerDay) + '</p>') + '</article>';
+          '</strong> · 이동 1일당 ' + signed(row.netPerDay) + '</p>') +
+        eventContextHtml(events, '현재 공개된 해당 상품 사건 없음') + '</article>';
     }).join('');
   }
 
@@ -498,7 +541,10 @@
     const body = el('eventList');
     body.replaceChildren();
     const notices = events.map((event) => ({
-      title: event.title, detail: event.description
+      title: event.precision === 'partial'
+        ? CITIES[event.cityId].name + ' ' + game.getProduct(event.productId).name + ' 시장 보고'
+        : event.title,
+      detail: event.description, productId: event.productId
     })).concat(routes.map((event) => ({
       title: event.title, detail: event.description
     })));
@@ -507,6 +553,20 @@
       const element = document.createElement('div');
       element.className = 'event-row';
       element.innerHTML = '<strong>' + escapeText(event.title) + '</strong><span>' + escapeText(event.detail) + '</span>';
+      if (!session.transit && !catchingUp && PRODUCTS.some(p => p.id === event.productId)) {
+        const compareButton = document.createElement('button');
+        compareButton.className = 'secondary-button rt-event-compare';
+        compareButton.type = 'button';
+        compareButton.textContent = '이 상품 비교';
+        compareButton.addEventListener('click', () => {
+          if (session.transit || catchingUp) return;
+          const select = el('compareProduct');
+          select.value = event.productId;
+          renderRemoteComparison();
+          if (typeof select.focus === 'function') select.focus();
+        });
+        element.appendChild(compareButton);
+      }
       body.appendChild(element);
     });
 

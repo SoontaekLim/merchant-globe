@@ -147,3 +147,13 @@
 .rt-compare-list { display: grid; gap: 6px; }
 .rt-compare-card { gap: 4px; padding: 9px; }
 .rt-compare-card > strong { font-size: .83rem; }
+
+/* v0.7.3: public event context, not a buy/sell signal. */
+.rt-event-context { display: grid; gap: 5px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; background: rgba(17,34,49,.55); min-width: 0; overflow-wrap: anywhere; font-size: .71rem; line-height: 1.45; }
+.rt-event-context > div { display: grid; gap: 3px; }
+.rt-event-context > div + div { border-top: 1px solid var(--border); padding-top: 5px; }
+.rt-event-context strong { color: var(--text); font-weight: 650; }
+.rt-event-context span { color: var(--muted); }
+.rt-compare-local { display: grid; gap: 5px; margin: 8px 0; }
+.rt-compare-local > strong { color: var(--text); font-size: .78rem; }
+.rt-event-compare { align-self: start; justify-self: start; min-height: 32px; font-size: .72rem; padding: 5px 9px; }
