@@ -6,6 +6,10 @@ const { RealtimeSession } = require('../realtime-core.js');
 const TradeUX = require('../trade-ux.js');
 
 const POLICIES = Object.freeze(['baseline','cargo','intel','logistics']);
+// Additional policies are diagnostic only. The original standard batch is unchanged.
+const DIAGNOSTIC_POLICIES = Object.freeze([...POLICIES,
+  'cargo_first','intel_first','logistics_first','cargo_delayed','intel_delayed',
+  'logistics_delayed','logistics_payback','mixed_first','baseline_no_ginseng','intel_no_ginseng']);
 const RESERVE = 6000;
 const START = 100000;
 const SPEED = 1000;
@@ -29,21 +33,38 @@ function options(raw={}) {
   return {runs,days,seed};
 }
 
-function investment(game,policy) {
+function investment(game,policy,context={}) {
   const table={
     cargo:['upgradeCargo',game.cargoUpgradeCost()],
     intel:['upgradeIntel',game.intelUpgradeCost()],
     logistics:['upgradeTransport',game.transportUpgradeCost()]
   };
-  const entry=table[policy];
-  if (!entry||entry[1]===null) return null;
+  const levels={cargo:game.cargoUpgradeLevel,intel:game.intelLevel,logistics:game.transportUpgradeLevel};
   const cheapest=Math.min(...cityIds.filter(id=>id!==game.cityId).map(id=>game.routeInfo(game.cityId,id).cost));
-  return game.cash-entry[1]>=RESERVE+cheapest ? entry[0] : null;
+  const delayed=policy.endsWith('_delayed')||policy==='mixed_first';
+  const reserve=delayed?18000:RESERVE;
+  const affordable=key=>table[key]&&table[key][1]!==null&&game.cash-table[key][1]>=reserve+cheapest;
+  if(policy==='mixed_first'){
+    // Explicit fixed priority, not an optimal-policy claim.
+    const key=['intel','cargo','logistics'].find(key=>levels[key]===0&&affordable(key));
+    return key?table[key][0]:null;
+  }
+  const key=policy.split('_')[0];
+  if(!affordable(key)) return null;
+  if(policy.endsWith('_first')&&levels[key]!==0) return null;
+  if(policy==='logistics_payback'){
+    // Only completed trips at the current level; no future market information.
+    const trips=(context.routeHistory||[]).filter(x=>x.level===levels.logistics).slice(-10);
+    if(trips.length<5||!Number.isFinite(context.remaining)) return null;
+    const perDay=sum(trips.map(x=>x.nextSaving))/Math.max(1,sum(trips.map(x=>x.days)));
+    if(perDay*context.remaining<table.logistics[1]) return null;
+  }
+  return table[key][0];
 }
 
 // Decisions read ONLY the same local quotes, public routes and observed remote
 // prices available to a player. No remote marketInfo/price/executionPrice calls.
-function opportunities(game,remainingDays) {
+function opportunities(game,remainingDays,excludeGinseng=false) {
   const candidates=[];
   for (const id of cityIds) {
     if (id===game.cityId) continue;
@@ -52,9 +73,14 @@ function opportunities(game,remainingDays) {
     const info=game.remoteIntel(id);
     for (const entry of info.entries) {
       const product=game.getProduct(entry.productId);
-      if (!product||!Number.isFinite(entry.price)||entry.price<=0) continue;
+      if (!product||(excludeGinseng&&product.id==='ginseng')||!Number.isFinite(entry.price)||entry.price<=0) continue;
       const max=TradeUX.maxBuyWithinBudget(game,product.id,game.cash-route.cost);
       if (!max) continue;
+      const stock=Math.floor(game.getMarketState(game.cityId,product.id).stock);
+      const cargo=Math.floor((game.capacity-game.cargoUsed())/(product.cargoSize||1));
+      const limit=max<Math.min(stock,cargo,TradeUX.MAX_INPUT_QUANTITY)?'cash':
+        cargo<=stock&&cargo<=TradeUX.MAX_INPUT_QUANTITY?'cargo':
+        stock<=TradeUX.MAX_INPUT_QUANTITY?'stock':'input';
       // Try three sizes to account for local execution-price impact.
       for (const qty of new Set([1,Math.max(1,Math.floor(max/2)),max])) {
         const buy=game.executionPrice(game.cityId,product.id,qty,'buy')*qty;
@@ -64,7 +90,7 @@ function opportunities(game,remainingDays) {
         const unit=Math.max(10,Math.round(entry.price*0.985*quality*(1-agePenalty)/10)*10);
         const estimate=unit*qty-buy-route.cost;
         if (estimate>0) candidates.push({destinationId:id,productId:product.id,qty,estimate,
-          score:estimate/route.days,age:entry.age,days:route.days});
+          score:estimate/route.days,age:entry.age,days:route.days,limit});
       }
     }
   }
@@ -85,13 +111,14 @@ function explore(game,remainingDays,visits) {
 
 function simulate({seed='realtime-balance-0',days=60,policy='baseline'}={}) {
   options({seed,days,runs:1});
-  if (!POLICIES.includes(policy)) throw Error('unknown policy');
+  if (!DIAGNOSTIC_POLICIES.includes(policy)) throw Error('unknown policy');
   const session=new RealtimeSession({GameClass:Game,seed,startedAtMs:START,msPerDay:SPEED});
   const game=session.game;
   const end=START+days*SPEED;
   const result={seed,days,policy,trades:0,lossTrades:0,explorationTrips:0,explorationCost:0,idleDays:0,
     productNet:{},tradeRoutes:{},routePairs:{},investments:[],estimateError:[],informationAges:[],
-    periodicAssets:[],routeSavings:0,visits:{seoul:1}};
+    periodicAssets:[],routeSavings:0,visits:{seoul:1},cargoFill:[],tradeLimits:{cash:0,cargo:0,stock:0,input:0}};
+  const routeHistory=[];
   let nextSample=7;
   const sample=()=>{
     const elapsed=(session.nowMs-START)/SPEED;
@@ -103,7 +130,10 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline'}={}) {
   const travel=id=>{
     const from=game.cityId;
     const undiscounted=game.routeInfo(from,id,0).cost;
+    const level=game.transportUpgradeLevel;
+    const next=game.transportUpgradeCost()===null?null:game.routeInfo(from,id,level+1);
     const trip=session.perform('startTravel',{destinationId:id},session.nowMs);
+    if(next) routeHistory.push({level,nextSaving:trip.cost-next.cost,days:trip.days});
     result.routeSavings+=undiscounted-trip.cost;
     session.advanceTo(trip.arriveAtMs);
     bump(result.visits,id);
@@ -113,15 +143,17 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline'}={}) {
     const remaining=(end-session.nowMs)/SPEED;
     // At most one upgrade per decision. Preserve operating capital and allow
     // repeated investment later; all policies share the same reserve rule.
-    const action=investment(game,policy);
+    const action=investment(game,policy,{remaining,routeHistory});
     if(action){
       const upgrade=session.perform(action,{},session.nowMs);
       result.investments.push({type:action,day:game.day,cost:upgrade.cost});
     }
-    const best=opportunities(game,remaining)[0];
+    const best=opportunities(game,remaining,policy.endsWith('_no_ginseng'))[0];
     if(best){
       const from=game.cityId;
       session.perform('buy',{productId:best.productId,qty:best.qty},session.nowMs);
+      result.cargoFill.push(game.cargoUsed()/game.capacity);
+      bump(result.tradeLimits,best.limit);
       const trip=travel(best.destinationId);
       const sale=session.perform('sell',{productId:best.productId,qty:best.qty},session.nowMs);
       const net=sale.profit-trip.cost;
@@ -177,6 +209,9 @@ function summarize(rows) {
   const errors=rows.flatMap(r=>r.estimateError);
   const totalInvested=sum(rows.map(r=>r.investmentCost));
   const saving=sum(rows.map(r=>r.routeSavings));
+  const fills=rows.flatMap(r=>r.cargoFill||[]);
+  const limits=rows.reduce((out,r)=>{for(const [k,v] of Object.entries(r.tradeLimits||{})) bump(out,k,v);return out;},{});
+  const firstDays=rows.filter(r=>r.investments.length).map(r=>r.investments[0].day);
   return {policy:rows[0].policy,runs:rows.length,medianFinalAssets,p10:quantile(assets,.1),p90:quantile(assets,.9),
     averageNetProfit:avg(rows.map(r=>r.netProfit)),averageTrades:trades/rows.length,
     lossTradeRate:trades?sum(rows.map(r=>r.lossTrades))/trades:null,
@@ -184,24 +219,32 @@ function summarize(rows) {
     averageExplorationTrips:avg(rows.map(r=>r.explorationTrips)),averageIdleDays:avg(rows.map(r=>r.idleDays)),
     investmentRate:rows.filter(r=>r.investments.length).length/rows.length,
     averageInvestment:totalInvested/rows.length,averageRouteSavings:saving/rows.length,
-    logisticsRecoveryRatio:rows[0].policy==='logistics'&&totalInvested>0?saving/totalInvested:null,
+    logisticsRecoveryRatio:rows[0].policy.startsWith('logistics')&&totalInvested>0?saving/totalInvested:null,
+    averageCargoFill:fills.length?avg(fills):null,cashLimitShare:trades?(limits.cash||0)/trades:null,
+    cargoLimitShare:trades?(limits.cargo||0)/trades:null,
+    medianFirstInvestmentDay:quantile(firstDays,.5),
+    averageInvestmentCount:avg(rows.map(r=>r.investments.length)),
+    averageCargoLevel:avg(rows.map(r=>r.cargoLevel)),averageIntelLevel:avg(rows.map(r=>r.intelLevel)),
+    averageTransportLevel:avg(rows.map(r=>r.transportLevel)),
     estimateMeanError:errors.length?avg(errors):null,
     estimateMeanAbsoluteError:errors.length?avg(errors.map(Math.abs)):null,
     averageIntelAge:trades?avg(rows.flatMap(r=>r.informationAges)):null,
     productNet,tradeRoutes,routePairs,topProduct,topRoute,topPair,warnings};
 }
-function runBatch(raw={}){
+function runBatch(raw={},policies=POLICIES){
   const cfg=options(raw),results={},summaries={};
-  for(const policy of POLICIES){
+  if(!Array.isArray(policies)||!policies.includes('baseline')||new Set(policies).size!==policies.length||
+    policies.some(p=>!DIAGNOSTIC_POLICIES.includes(p))) throw Error('invalid policy set');
+  for(const policy of policies){
     results[policy]=Array.from({length:cfg.runs},(_,i)=>simulate({seed:cfg.seed+'-'+i,days:cfg.days,policy}));
     summaries[policy]=summarize(results[policy]);
   }
-  for(const policy of POLICIES){
+  for(const policy of policies){
     const deltas=results[policy].map((r,i)=>r.finalAssets-results.baseline[i].finalAssets);
     summaries[policy].pairedMedianAssetDelta=quantile(deltas,.5);
     summaries[policy].pairedWinRate=deltas.filter(d=>d>0).length/deltas.length;
   }
-  return {format:1,config:cfg,policies:POLICIES.slice(),summaries,results};
+  return {format:1,config:cfg,policies:policies.slice(),summaries,results};
 }
 function printReport(report){
   console.log('REALTIME BALANCE · '+report.config.runs+' matched seeds × '+report.config.days+' elapsed days');
@@ -236,4 +279,4 @@ function main(argv){
   }
 }
 if(require.main===module) main(process.argv.slice(2));
-module.exports={POLICIES,simulate,opportunities,investment,summarize,runBatch,quantile};
+module.exports={POLICIES,DIAGNOSTIC_POLICIES,simulate,opportunities,investment,summarize,runBatch,quantile};

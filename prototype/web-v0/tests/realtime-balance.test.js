@@ -73,3 +73,42 @@ test('잘못된 실험 범위와 전략을 거부한다',()=>{
   for(const input of [{runs:0},{runs:1.5},{days:366},{days:0},{seed:''}]) assert.throws(()=>B.runBatch(input));
   assert.throws(()=>B.simulate({policy:'unknown'}));
 });
+
+test('진단 정책은 기본 4종을 유지하고 동일한 시드·장부로 비교한다',()=>{
+  const report=B.runBatch({runs:2,days:12,seed:'diagnostic'},B.DIAGNOSTIC_POLICIES);
+  assert.equal(report.policies.length,14);
+  assert.equal(B.POLICIES.length,4);
+  for(const policy of report.policies){
+    for(const [i,row] of report.results[policy].entries()){
+      assert.equal(row.seed,report.results.baseline[i].seed);
+      assert.equal(row.finalDay,13);
+      assert.equal(row.cargoUsed,0);
+      assert.ok(Math.abs(row.finalCash-10000-row.netProfit)<1e-6);
+      assert.equal(row.cargoFill.length,row.trades);
+      assert.ok(row.cargoFill.every(x=>x>0&&x<=1));
+      assert.equal(Object.values(row.tradeLimits).reduce((a,b)=>a+b,0),row.trades);
+      if(policy.endsWith('_first')&&policy!=='mixed_first') assert.ok(row.investments.length<=1);
+      if(policy==='mixed_first') assert.equal(new Set(row.investments.map(x=>x.type)).size,row.investments.length);
+      if(policy.endsWith('_no_ginseng')) assert.ok(!Object.hasOwn(row.productNet,'ginseng'));
+    }
+  }
+});
+test('투자 유보 및 물류 회수 조건을 구분한다',()=>{
+  const g=new Game({seed:'diagnostic-investment'});g.cash=20000;
+  assert.equal(B.investment(g,'cargo_delayed'),null);
+  assert.equal(B.investment(g,'logistics_payback',{remaining:365,routeHistory:[]}),null);
+  const routeHistory=Array.from({length:5},()=>({level:0,nextSaving:100,days:1}));
+  assert.equal(B.investment(g,'logistics_payback',{remaining:10,routeHistory}),null);
+  assert.equal(B.investment(g,'logistics_payback',{remaining:60,routeHistory}),'upgradeTransport');
+  g.cargoUpgradeLevel=1;assert.equal(B.investment(g,'cargo_first'),null);
+});
+test('기본 배치와 동일 설정의 진단 기본 정책 결과가 일치한다',()=>{
+  const cfg={runs:2,days:12,seed:'compatibility'};
+  assert.deepEqual(B.runBatch(cfg).results.baseline,B.runBatch(cfg,B.DIAGNOSTIC_POLICIES).results.baseline);
+});
+test('진단 실행기는 기간별 결과를 구분한다',()=>{
+  const D=require('../simulation/realtime-diagnostics.js');
+  const report=D.run({runs:1,days:[2,3],seed:'horizons'});
+  assert.deepEqual(report.reports.map(r=>r.config.days),[2,3]);
+  assert.throws(()=>D.run({runs:1,days:[2,2]}));
+});
