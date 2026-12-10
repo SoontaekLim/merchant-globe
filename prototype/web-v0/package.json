@@ -10,6 +10,6 @@
     "simulate:balance": "node simulation/runner.js --runs 1000 --bot greedy",
     "simulate:ci": "node simulation/runner.js --runs 100 --bot greedy",
     "simulate:realtime": "node simulation/realtime-balance.js",
-    "simulate:realtime:ci": "node simulation/realtime-balance.js --runs 10 --days 60 --output reports/realtime-balance-ci.json"
+    "simulate:realtime:ci": "node simulation/realtime-balance.js --runs 100 --days 60 --output reports/realtime-balance-ci.json"
   }
 }
