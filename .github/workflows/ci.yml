@@ -75,6 +75,18 @@ jobs:
           name: realtime-balance-report
           path: prototype/web-v0/reports/realtime-balance-ci.json
 
+      - name: Run extended economy diagnostics (pull request)
+        if: github.event_name == 'pull_request'
+        run: npm run simulate:diagnostics -- --runs 100 --days 60,180,365
+
+      - name: Upload economy diagnostics
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: realtime-diagnostics
+          path: prototype/web-v0/reports/realtime-diagnostics.json
+          if-no-files-found: error
+
       - name: Check Python server syntax
         run: python -m py_compile server.py
 
