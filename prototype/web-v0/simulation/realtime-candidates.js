@@ -71,7 +71,7 @@ function variantCore(id){
   // but use native intrinsics to avoid cross-realm overhead in the hot loop.
   // This is NOT a security sandbox for untrusted scripts.
   const localGlobal={},localModule={exports:{}};
-  const load=vm.runInThisContext('(function(module, window, globalThis){\\n'+code+'\\n})',
+  const load=vm.runInThisContext('(function(module, window, globalThis){\n'+code+'\n})',
     {filename:'game-core-'+id+'.js'});
   load(localModule,undefined,localGlobal);
   return localModule.exports;
