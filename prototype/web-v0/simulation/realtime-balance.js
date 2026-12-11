@@ -109,10 +109,10 @@ function explore(game,remainingDays,visits) {
       a.route.cost+a.route.days*180-b.route.cost-b.route.days*180||a.id.localeCompare(b.id))[0]||null;
 }
 
-function simulate({seed='realtime-balance-0',days=60,policy='baseline'}={}) {
+function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass=Game}={}) {
   options({seed,days,runs:1});
   if (!DIAGNOSTIC_POLICIES.includes(policy)) throw Error('unknown policy');
-  const session=new RealtimeSession({GameClass:Game,seed,startedAtMs:START,msPerDay:SPEED});
+  const session=new RealtimeSession({GameClass,seed,startedAtMs:START,msPerDay:SPEED});
   const game=session.game;
   const end=START+days*SPEED;
   const result={seed,days,policy,trades:0,lossTrades:0,explorationTrips:0,explorationCost:0,idleDays:0,
@@ -231,12 +231,12 @@ function summarize(rows) {
     averageIntelAge:trades?avg(rows.flatMap(r=>r.informationAges)):null,
     productNet,tradeRoutes,routePairs,topProduct,topRoute,topPair,warnings};
 }
-function runBatch(raw={},policies=POLICIES){
+function runBatch(raw={},policies=POLICIES,GameClass=Game){
   const cfg=options(raw),results={},summaries={};
   if(!Array.isArray(policies)||!policies.includes('baseline')||new Set(policies).size!==policies.length||
     policies.some(p=>!DIAGNOSTIC_POLICIES.includes(p))) throw Error('invalid policy set');
   for(const policy of policies){
-    results[policy]=Array.from({length:cfg.runs},(_,i)=>simulate({seed:cfg.seed+'-'+i,days:cfg.days,policy}));
+    results[policy]=Array.from({length:cfg.runs},(_,i)=>simulate({seed:cfg.seed+'-'+i,days:cfg.days,policy,GameClass}));
     summaries[policy]=summarize(results[policy]);
   }
   for(const policy of policies){

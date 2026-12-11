@@ -92,3 +92,25 @@ jobs:
 
       - name: Smoke test development server
         run: python tests/smoke_test.py
+
+  candidate-screening:
+    name: Economy candidate screening
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: prototype/web-v0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Screen economic parameters
+        run: npm run simulate:candidates -- --runs 50 --days 60,365
+      - name: Upload candidate report
+        uses: actions/upload-artifact@v4
+        with:
+          name: realtime-candidates
+          path: prototype/web-v0/reports/realtime-candidates.json
+          if-no-files-found: error
