@@ -10,6 +10,7 @@ const POLICIES = Object.freeze(['baseline','cargo','intel','logistics']);
 const DIAGNOSTIC_POLICIES = Object.freeze([...POLICIES,
   'cargo_first','intel_first','logistics_first','cargo_delayed','intel_delayed',
   'logistics_delayed','logistics_payback','mixed_first','baseline_no_ginseng','intel_no_ginseng']);
+const ADAPTIVE_POLICIES=Object.freeze(['cargo_adaptive','adaptive_mixed']);
 const RESERVE = 6000;
 const START = 100000;
 const SPEED = 1000;
@@ -44,6 +45,28 @@ function investment(game,policy,context={}) {
   const delayed=policy.endsWith('_delayed')||policy==='mixed_first';
   const reserve=delayed?18000:RESERVE;
   const affordable=key=>table[key]&&table[key][1]!==null&&game.cash-table[key][1]>=reserve+cheapest;
+  if(ADAPTIVE_POLICIES.includes(policy)){
+    // Only completed trades and routes, no future prices or knowledge of the experiment end.
+    const recent=(context.tradeHistory||[]).slice(-8);
+    const workingCapital=Math.max(RESERVE,Math.ceil(avg(recent.map(t=>t.buyCost))*1.5));
+    const canInvest=key=>table[key][1]!==null&&game.cash-table[key][1]>=workingCapital+cheapest;
+    if(policy==='adaptive_mixed'&&levels.intel===0&&canInvest('intel')) return table.intel[0];
+    const current=recent.filter(t=>t.cargoLevel===levels.cargo);
+    if(current.length>=5&&avg(current.map(t=>t.fill))>=.85&&
+        avg(current.map(t=>Number(t.limit==='cargo')))>=.60&&
+        avg(current.map(t=>Number(t.limit==='cash')))<=.20&&canInvest('cargo')) {
+      // Current capital must also be enough for the extra five slots, estimated from actual buys.
+      const perSlot=avg(current.map(t=>t.buyCost/Math.max(1,t.usedSlots)));
+      if(game.cash-table.cargo[1]>=workingCapital+cheapest+Math.ceil(perSlot*5))
+        return table.cargo[0];
+    }
+    if(policy==='adaptive_mixed'&&canInvest('logistics')){
+      const trips=(context.routeHistory||[]).filter(t=>t.level===levels.logistics).slice(-10);
+      if(trips.length>=5&&sum(trips.map(t=>t.nextSaving))/Math.max(1,sum(trips.map(t=>t.days)))*90>=table.logistics[1])
+        return table.logistics[0];
+    }
+    return null;
+  }
   if(policy==='mixed_first'){
     // Explicit fixed priority, not an optimal-policy claim.
     const key=['intel','cargo','logistics'].find(key=>levels[key]===0&&affordable(key));
@@ -111,14 +134,14 @@ function explore(game,remainingDays,visits) {
 
 function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass=GameV091}={}) {
   options({seed,days,runs:1});
-  if (!DIAGNOSTIC_POLICIES.includes(policy)) throw Error('unknown policy');
+  if (![...DIAGNOSTIC_POLICIES,...ADAPTIVE_POLICIES].includes(policy)) throw Error('unknown policy');
   const session=new RealtimeSession({GameClass,seed,startedAtMs:START,msPerDay:SPEED});
   const game=session.game;
   const end=START+days*SPEED;
   const result={seed,days,policy,trades:0,lossTrades:0,explorationTrips:0,explorationCost:0,idleDays:0,
     productNet:{},tradeRoutes:{},routePairs:{},investments:[],estimateError:[],informationAges:[],
     periodicAssets:[],routeSavings:0,visits:{seoul:1},cargoFill:[],tradeLimits:{cash:0,cargo:0,stock:0,input:0}};
-  const routeHistory=[];
+  const routeHistory=[],tradeHistory=[];
   let nextSample=7;
   const sample=()=>{
     const elapsed=(session.nowMs-START)/SPEED;
@@ -143,7 +166,7 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
     const remaining=(end-session.nowMs)/SPEED;
     // At most one upgrade per decision. Preserve operating capital and allow
     // repeated investment later; all policies share the same reserve rule.
-    const action=investment(game,policy,{remaining,routeHistory});
+    const action=investment(game,policy,{remaining,routeHistory,tradeHistory});
     if(action){
       const upgrade=session.perform(action,{},session.nowMs);
       result.investments.push({type:action,day:game.day,cost:upgrade.cost});
@@ -151,11 +174,13 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
     const best=opportunities(game,remaining,policy.endsWith('_no_ginseng'))[0];
     if(best){
       const from=game.cityId;
-      session.perform('buy',{productId:best.productId,qty:best.qty},session.nowMs);
-      result.cargoFill.push(game.cargoUsed()/game.capacity);
+      const purchase=session.perform('buy',{productId:best.productId,qty:best.qty},session.nowMs);
+      const tradeObservation={buyCost:purchase.total,usedSlots:game.cargoUsed(),fill:game.cargoUsed()/game.capacity,cargoLevel:game.cargoUpgradeLevel,limit:best.limit};
+      result.cargoFill.push(tradeObservation.fill);
       bump(result.tradeLimits,best.limit);
       const trip=travel(best.destinationId);
       const sale=session.perform('sell',{productId:best.productId,qty:best.qty},session.nowMs);
+      tradeHistory.push(tradeObservation);
       const net=sale.profit-trip.cost;
       result.trades++;
       if(net<0) result.lossTrades++;
@@ -234,7 +259,7 @@ function summarize(rows) {
 function runBatch(raw={},policies=POLICIES,GameClass=GameV091){
   const cfg=options(raw),results={},summaries={};
   if(!Array.isArray(policies)||!policies.includes('baseline')||new Set(policies).size!==policies.length||
-    policies.some(p=>!DIAGNOSTIC_POLICIES.includes(p))) throw Error('invalid policy set');
+    policies.some(p=>![...DIAGNOSTIC_POLICIES,...ADAPTIVE_POLICIES].includes(p))) throw Error('invalid policy set');
   for(const policy of policies){
     results[policy]=Array.from({length:cfg.runs},(_,i)=>simulate({seed:cfg.seed+'-'+i,days:cfg.days,policy,GameClass}));
     summaries[policy]=summarize(results[policy]);
@@ -279,4 +304,4 @@ function main(argv){
   }
 }
 if(require.main===module) main(process.argv.slice(2));
-module.exports={POLICIES,DIAGNOSTIC_POLICIES,simulate,opportunities,investment,summarize,runBatch,quantile};
+module.exports={POLICIES,DIAGNOSTIC_POLICIES,ADAPTIVE_POLICIES,simulate,opportunities,investment,summarize,runBatch,quantile};
