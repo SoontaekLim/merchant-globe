@@ -106,11 +106,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Screen economic parameters
-        run: npm run simulate:candidates -- --runs 50 --days 60,365
+      - name: Validate shortlisted and combined parameters on independent seeds
+        run: npm run simulate:candidates -- --runs 100 --days 60,365 --seed realtime-holdout-v1 --variants control,ginseng_15,ginseng_25,cargo_first_cut,logistics_low,combo_15,combo_25 --output reports/realtime-holdout.json
       - name: Upload candidate report
         uses: actions/upload-artifact@v4
         with:
-          name: realtime-candidates
-          path: prototype/web-v0/reports/realtime-candidates.json
+          name: realtime-holdout
+          path: prototype/web-v0/reports/realtime-holdout.json
           if-no-files-found: error
