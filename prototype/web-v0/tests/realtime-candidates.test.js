@@ -107,3 +107,27 @@ test('별도 시드 복합 검증은 기준군과 모든 관련 정책 및 장�
     }
   }
 });
+
+test('native realm candidate loader preserves previous VM results and global isolation',()=>{
+  const vm=require('node:vm');
+  const globalCore=globalThis.MerchantGlobeCore;
+  for(const id of Object.keys(C.VARIANTS).filter(id=>id!=='control')){
+    const context={module:{exports:{}}};
+    vm.runInNewContext(C.variantSource(id),context);
+    const oldGame=context.module.exports.Game,newGame=C.variantCore(id).Game;
+    for(const policy of ['baseline','mixed_first']){
+      const args={seed:'loader-parity-'+id,days:60,policy};
+      const old=B.simulate({...args,GameClass:oldGame});
+      const next=B.simulate({...args,GameClass:newGame});
+      assert.deepEqual(JSON.parse(JSON.stringify(next)),JSON.parse(JSON.stringify(old)));
+    }
+    assert.equal(globalThis.MerchantGlobeCore,globalCore);
+  }
+  assert.equal(C.variantCore('control'),Core);
+});
+test('completed candidate groups are reported exactly once',()=>{
+  const groups=[];
+  const report=C.run({runs:1,days:[2,3],variants:['control','combo_15'],
+    onGroup:g=>groups.push([g.days,g.variant])});
+  assert.deepEqual(groups,report.reports.map(g=>[g.days,g.variant]));
+});

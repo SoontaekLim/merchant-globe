@@ -32,9 +32,9 @@ function one(text,old,next){
   if(text.split(old).length!==2) throw Error('experiment source changed: '+old);
   return text.replace(old,next);
 }
-function variantCore(id){
+function variantSource(id){
   if(!Object.hasOwn(VARIANTS,id)) throw Error('unknown variant: '+id);
-  if(id==='control') return Core;
+  if(id==='control') return source;
   const v=VARIANTS[id];let code=source;
   if(v.compression!==undefined){
     let count=0;
@@ -62,9 +62,19 @@ function variantCore(id){
     code=one(code,'Object.freeze({ discount: 30, cost: 18000 })',
       'Object.freeze({ discount: 30, cost: '+v.third+' })');
   }
-  const sandbox={module:{exports:{}}};
-  vm.runInNewContext(code,sandbox,{filename:'game-core-'+id+'.js'});
-  return sandbox.module.exports;
+  return code;
+}
+function variantCore(id){
+  if(id==='control') return Core;
+  const code=variantSource(id);
+  // Trusted repository code only. Separate lexical scope and export object,
+  // but use native intrinsics to avoid cross-realm overhead in the hot loop.
+  // This is NOT a security sandbox for untrusted scripts.
+  const localGlobal={},localModule={exports:{}};
+  const load=vm.runInThisContext('(function(module, window, globalThis){\\n'+code+'\\n})',
+    {filename:'game-core-'+id+'.js'});
+  load(localModule,undefined,localGlobal);
+  return localModule.exports;
 }
 function summarizeComparison(current,control,policy){
   const s=current.summaries[policy],c=control.summaries[policy];
@@ -84,7 +94,7 @@ function summarizeComparison(current,control,policy){
     pairedWin:delta.filter(x=>x>0).length/delta.length,pairedTie:delta.filter(x=>x===0).length/delta.length,
     baselineWin:s.pairedWinRate};
 }
-function run({runs=50,seed='realtime-balance',days=[60,365],variants=SCREENING_VARIANTS}={}){
+function run({runs=50,seed='realtime-balance',days=[60,365],variants=SCREENING_VARIANTS,onGroup=()=>{}}={}){
   if(!Array.isArray(days)||!days.length||new Set(days).size!==days.length) throw Error('invalid horizons');
   if(!Array.isArray(variants)||!variants.includes('control')||new Set(variants).size!==variants.length||
     variants.some(id=>!Object.hasOwn(VARIANTS,id))) throw Error('invalid variants');
@@ -96,7 +106,9 @@ function run({runs=50,seed='realtime-balance',days=[60,365],variants=SCREENING_V
       const v=VARIANTS[id],policies=id==='control'||v.axis==='combo'?ALL_POLICIES:POLICY_GROUPS[v.axis];
       const data=id==='control'?control:B.runBatch(cfg,policies,variantCore(id).Game);
       const summaries=policies.map(policy=>summarizeComparison(data,control,policy));
-      reports.push({days:horizon,variant:id,parameters:v,summaries,data});
+      const group={days:horizon,variant:id,parameters:v,summaries,data};
+      reports.push(group);
+      onGroup(group);
     }
   }
   return {format:1,runs,seed,days,variants,reports};
@@ -112,14 +124,16 @@ function main(argv){
     else if(arg==='--output') output=argv[++i];
     else throw Error('unknown argument: '+arg);
   }
-  const report=run(cfg);
-  for(const group of report.reports) for(const s of group.summaries){
-    console.log('CANDIDATE '+JSON.stringify({days:group.days,variant:group.variant,...s}));
-  }
+  const report=run({...cfg,onGroup:group=>{
+    for(const s of group.summaries){
+      console.log('CANDIDATE '+JSON.stringify({days:group.days,variant:group.variant,...s}));
+    }
+    console.log('COMPLETED '+group.days+' days '+group.variant);
+  }});
   const file=path.resolve(output);
   fs.mkdirSync(path.dirname(file),{recursive:true});
   fs.writeFileSync(file,JSON.stringify(report));
   console.log('Candidate report: '+file);
 }
 if(require.main===module)main(process.argv.slice(2));
-module.exports={VARIANTS,SCREENING_VARIANTS,HOLDOUT_VARIANTS,POLICY_GROUPS,variantCore,run};
+module.exports={VARIANTS,SCREENING_VARIANTS,HOLDOUT_VARIANTS,POLICY_GROUPS,variantSource,variantCore,run};

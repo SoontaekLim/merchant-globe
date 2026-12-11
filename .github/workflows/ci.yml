@@ -94,10 +94,14 @@ jobs:
         run: python tests/smoke_test.py
 
   candidate-screening:
-    name: Economy candidate screening
+    name: Economy holdout (${{ matrix.days }} days)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        days: [60, 365]
     defaults:
       run:
         working-directory: prototype/web-v0
@@ -107,10 +111,10 @@ jobs:
         with:
           node-version: "22"
       - name: Validate shortlisted and combined parameters on independent seeds
-        run: npm run simulate:candidates -- --runs 100 --days 60,365 --seed realtime-holdout-v1 --variants control,ginseng_15,ginseng_25,cargo_first_cut,logistics_low,combo_15,combo_25 --output reports/realtime-holdout.json
+        run: npm run simulate:candidates -- --runs 100 --days ${{ matrix.days }} --seed realtime-holdout-v1 --variants control,ginseng_15,ginseng_25,cargo_first_cut,logistics_low,combo_15,combo_25 --output reports/realtime-holdout-${{ matrix.days }}.json
       - name: Upload candidate report
         uses: actions/upload-artifact@v4
         with:
-          name: realtime-holdout
-          path: prototype/web-v0/reports/realtime-holdout.json
+          name: realtime-holdout-${{ matrix.days }}
+          path: prototype/web-v0/reports/realtime-holdout-${{ matrix.days }}.json
           if-no-files-found: error
