@@ -72,6 +72,7 @@
     constructor(options) {
       const opts = options || {};
       if (typeof opts.GameClass !== 'function') throw new Error('경제 엔진이 필요합니다.');
+      this.economyVersion = opts.GameClass.economyVersion;
       this.seed = opts.seed;
       if (typeof this.seed !== 'string' && !Number.isFinite(this.seed)) {
         throw new Error('게임 시드가 필요합니다.');
@@ -445,6 +446,7 @@
       else this.maybeCheckpoint();
       return {
         schemaVersion: SAVE_SCHEMA_VERSION,
+        ...(this.economyVersion ? { economyVersion: this.economyVersion } : {}),
         mode: 'realtime',
         seed: this.seed,
         startedAtMs: this.startedAtMs,
@@ -562,6 +564,9 @@
 
   function restoreSave(payload, GameClass, nowMs, options) {
     validateSave(payload);
+    if (payload.economyVersion !== GameClass.economyVersion) {
+      throw new Error('저장된 경제 버전이 현재 규칙과 일치하지 않습니다.');
+    }
     const target = Math.max(payload.observedAtMs, payload.recoveryTargetMs ?? 0,
       integer(nowMs ?? payload.observedAtMs, '현재 시각', 0));
     const session = new RealtimeSession({

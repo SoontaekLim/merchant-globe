@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { Game, PRODUCTS, CITIES } = require('../game-core.js');
+const { Game, GameV091, PRODUCTS, CITIES } = require('../game-core.js');
 const { RealtimeSession } = require('../realtime-core.js');
 const TradeUX = require('../trade-ux.js');
 
@@ -109,7 +109,7 @@ function explore(game,remainingDays,visits) {
       a.route.cost+a.route.days*180-b.route.cost-b.route.days*180||a.id.localeCompare(b.id))[0]||null;
 }
 
-function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass=Game}={}) {
+function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass=GameV091}={}) {
   options({seed,days,runs:1});
   if (!DIAGNOSTIC_POLICIES.includes(policy)) throw Error('unknown policy');
   const session=new RealtimeSession({GameClass,seed,startedAtMs:START,msPerDay:SPEED});
@@ -231,7 +231,7 @@ function summarize(rows) {
     averageIntelAge:trades?avg(rows.flatMap(r=>r.informationAges)):null,
     productNet,tradeRoutes,routePairs,topProduct,topRoute,topPair,warnings};
 }
-function runBatch(raw={},policies=POLICIES,GameClass=Game){
+function runBatch(raw={},policies=POLICIES,GameClass=GameV091){
   const cfg=options(raw),results={},summaries={};
   if(!Array.isArray(policies)||!policies.includes('baseline')||new Set(policies).size!==policies.length||
     policies.some(p=>!DIAGNOSTIC_POLICIES.includes(p))) throw Error('invalid policy set');
@@ -244,7 +244,7 @@ function runBatch(raw={},policies=POLICIES,GameClass=Game){
     summaries[policy].pairedMedianAssetDelta=quantile(deltas,.5);
     summaries[policy].pairedWinRate=deltas.filter(d=>d>0).length/deltas.length;
   }
-  return {format:1,config:cfg,policies:policies.slice(),summaries,results};
+  return {format:1,economyVersion:GameClass===GameV091?'0.9.1':GameClass===Game?'0.9.0-control':'experimental',config:cfg,policies:policies.slice(),summaries,results};
 }
 function printReport(report){
   console.log('REALTIME BALANCE · '+report.config.runs+' matched seeds × '+report.config.days+' elapsed days');

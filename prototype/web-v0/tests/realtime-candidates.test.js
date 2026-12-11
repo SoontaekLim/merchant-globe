@@ -48,7 +48,7 @@ test('후보 비교는 동일 시드·정책의 장부 및 기준 데이터를 �
   const report=C.run({runs:2,seed:'candidate-pairs',days:[12]});
   const control=report.reports.find(r=>r.variant==='control');
   assert.equal(report.reports.length,7);
-  assert.deepEqual(control.data.results.baseline,B.runBatch({runs:2,seed:'candidate-pairs',days:12}).results.baseline);
+  assert.deepEqual(control.data.results.baseline,B.runBatch({runs:2,seed:'candidate-pairs',days:12},B.POLICIES,Core.Game).results.baseline);
   for(const group of report.reports)for(const s of group.summaries){
     const rows=group.data.results[s.policy],ref=control.data.results[s.policy];
     assert.deepEqual(rows.map(r=>r.seed),ref.map(r=>r.seed));

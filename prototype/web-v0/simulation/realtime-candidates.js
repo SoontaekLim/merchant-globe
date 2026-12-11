@@ -101,7 +101,7 @@ function run({runs=50,seed='realtime-balance',days=[60,365],variants=SCREENING_V
   const reports=[];
   for(const horizon of days){
     const cfg={runs,seed,days:horizon};
-    const control=B.runBatch(cfg,ALL_POLICIES);
+    const control=B.runBatch(cfg,ALL_POLICIES,Core.Game);
     for(const id of variants){
       const v=VARIANTS[id],policies=id==='control'||v.axis==='combo'?ALL_POLICIES:POLICY_GROUPS[v.axis];
       const data=id==='control'?control:B.runBatch(cfg,policies,variantCore(id).Game);

@@ -48,10 +48,10 @@ test('실시간 진입점과 30일 클래식은 서로 다른 엔트리 스크�
   assert.ok(!classic.includes('src="realtime-app.js"'));
 });
 
-function launchApp(setup) {
-  const GameClass = setup ? class extends Core.Game { constructor(options) { super(options); setup(this); } } : Core.Game;
+function launchApp(setup, initialStorage = []) {
+  const GameClass = setup ? class extends Core.GameV091 { constructor(options) { super(options); setup(this); } } : Core.GameV091;
   const elements = new Map();
-  const storage = new Map();
+  const storage = new Map(initialStorage);
   const downloads = [];
   let tick;
   let now = 100000;
@@ -86,7 +86,7 @@ function launchApp(setup) {
   document.getElementById('marketSort').value = 'default';
   vm.runInNewContext(app, {
     window: {
-      MerchantGlobeCore: { ...Core, Game: GameClass }, MerchantGlobeRealtime: Realtime, MerchantGlobeTradeUX: TradeUX,
+      MerchantGlobeCore: { ...Core, GameV091: GameClass }, MerchantGlobeRealtime: Realtime, MerchantGlobeTradeUX: TradeUX,
       MerchantGlobeMarketDecision: MarketDecision, MerchantGlobeRemoteComparison: RemoteComparison,
       MerchantGlobeEventContext: EventContext, MerchantGlobeGrowthPlan: GrowthPlan,
       setInterval(callback) { tick = callback; }
@@ -106,8 +106,8 @@ function launchApp(setup) {
   });
   return {
     setTime: (value) => { now = value; },
-    tick, downloads, elements,
-    saved: () => JSON.parse(storage.get('merchant-globe.realtime.save.v1'))
+    tick, downloads, elements, storage,
+    saved: () => JSON.parse(storage.get('merchant-globe.realtime.save.v0.9.1'))
   };
 }
 
@@ -257,8 +257,8 @@ test('성장 비교는 항로를 바꾸어도 저장을 변경하지 않으며 �
   assert.match(page.elements.get('growthTransport').textContent,/Lv.1/);
   assert.match(page.elements.get('growthContext').textContent,/₩4,000/);
   assert.equal(page.saved().actions.at(-1).type,'upgradeTransport');
-  assert.equal(page.elements.get('upgradeCargoBtn').disabled,true);
-  assert.equal(page.elements.get('upgradeTransportBtn').disabled,true);
+  assert.equal(page.elements.get('upgradeCargoBtn').disabled,false);
+  assert.equal(page.elements.get('upgradeTransportBtn').disabled,false);
 });
 
 test('운송 중 성장 투자 버튼이 모두 잠긴다', () => {
@@ -339,6 +339,20 @@ test('일반 최대 매입은 이동비 확보 조건을 강제하지 않는다'
   assert.equal(game.inventory.rice.qty, 12);
   assert.equal(game.cash, 400);
   assert.equal(page.saved().actions.at(-1).control, 'max_buy');
+});
+
+test('이전 경제 저장을 덮어쓰지 않고 신규 경제 저장 슬롯만 사용한다',()=>{
+  const legacy=new Realtime.RealtimeSession({GameClass:Core.Game,seed:'old-save',startedAtMs:100000,msPerDay:60000});
+  const old=JSON.stringify(legacy.toSave());
+  const page=launchApp(undefined,[['merchant-globe.realtime.save.v1',old]]);
+  assert.equal(page.storage.get('merchant-globe.realtime.save.v1'),old);
+  assert.equal(page.saved().economyVersion,'0.9.1');
+  assert.match(page.elements.get('toast').textContent,/보존/);
+  page.elements.get('upgradeCargoBtn').dispatch('click');
+  assert.equal(page.saved().actions.at(-1).type,'upgradeCargo');
+  const reload=launchApp(undefined,[...page.storage]);
+  assert.deepEqual(reload.saved(),page.saved());
+  assert.equal(reload.storage.get('merchant-globe.realtime.save.v1'),old);
 });
 
 console.log('\nAll Merchant Globe realtime UI contract tests passed.');
