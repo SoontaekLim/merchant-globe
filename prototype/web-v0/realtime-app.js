@@ -1,14 +1,15 @@
 (function () {
   'use strict';
 
-  const { Game, CITIES, PRODUCTS, INTEL_LEVELS, TRANSPORT_LEVELS } = window.MerchantGlobeCore;
+  const { GameV091: Game, CITIES, PRODUCTS, INTEL_LEVELS, TRANSPORT_LEVELS } = window.MerchantGlobeCore;
   const TradeUX = window.MerchantGlobeTradeUX;
   const Realtime = window.MerchantGlobeRealtime;
   const MarketDecision = window.MerchantGlobeMarketDecision;
   const RemoteComparison = window.MerchantGlobeRemoteComparison;
   const EventContext = window.MerchantGlobeEventContext;
   const GrowthPlan = window.MerchantGlobeGrowthPlan;
-  const SAVE_KEY = 'merchant-globe.realtime.save.v1';
+  const SAVE_KEY = 'merchant-globe.realtime.save.v0.9.1';
+  const LEGACY_SAVE_KEY = 'merchant-globe.realtime.save.v1';
   const el = (id) => document.getElementById(id);
   const money = (value) => '₩' + Math.round(Number(value) || 0).toLocaleString('ko-KR');
   const signed = (value) => (Math.round(value) >= 0 ? '+' : '-') + money(Math.abs(Math.round(value)));
@@ -74,7 +75,10 @@
   function restore() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
+      if (!raw) {
+        if (localStorage.getItem(LEGACY_SAVE_KEY)) notify('0.9.0 이전 저장은 보존했습니다. 0.9.1 경제는 새 게임으로 시작합니다.');
+        return false;
+      }
       const now = Date.now();
       session = Realtime.restoreSave(JSON.parse(raw), Game, now, { catchUpTicks: CATCH_UP_TICKS });
       catchingUp = session.recoveryTargetMs !== null;
@@ -761,7 +765,7 @@
     notify('새로운 실시간 무역을 시작했습니다.');
   });
   el('deleteSaveBtn').addEventListener('click', () => {
-    if (!window.confirm('실시간 저장을 삭제하고 새 게임을 시작할까요? (기존 30일 저장은 유지됩니다)')) return;
+    if (!window.confirm('0.9.1 실시간 저장을 삭제하고 새 게임을 시작할까요? (이전 경제 및 30일 저장은 유지됩니다)')) return;
     try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* storage may be disabled */ }
     saveEnabled = true;
     buildNewSession(Number(el('speedSelect').value));

@@ -158,7 +158,7 @@
         this.marketDynamics[cityId] = {};
         PRODUCTS.forEach((p) => {
           const city = CITIES[cityId];
-          const modifier = city.modifiers[p.id];
+          const modifier = this.marketModifier(cityId, p.id);
           const productionFactor = (city.production && city.production[p.id]) || 1;
           const consumptionFactor = (city.consumption && city.consumption[p.id]) || 1;
           const base = p.basePrice * modifier;
@@ -299,6 +299,7 @@
       return this.snapshot();
     }
 
+    marketModifier(cityId, productId) { return CITIES[cityId].modifiers[productId]; }
     getProduct(id) { return PRODUCTS.find((p) => p.id === id); }
     getCity(id) { return Object.hasOwn(CITIES, id) ? CITIES[id] : undefined; }
     getRoute(from, to) {
@@ -349,12 +350,11 @@
     }
 
     distinctiveProducts(cityId, count) {
-      const city = CITIES[cityId];
       return PRODUCTS
         .slice()
         .sort((a, b) => {
-          const da = Math.abs(Math.log(city.modifiers[a.id] || 1));
-          const db = Math.abs(Math.log(city.modifiers[b.id] || 1));
+          const da = Math.abs(Math.log(this.marketModifier(cityId, a.id) || 1));
+          const db = Math.abs(Math.log(this.marketModifier(cityId, b.id) || 1));
           if (db !== da) return db - da;
           return a.id.localeCompare(b.id);
         })
@@ -670,7 +670,7 @@
 
         Object.keys(CITIES).forEach((cityId) => {
           PRODUCTS.forEach((p) => {
-            const baseline = p.basePrice * CITIES[cityId].modifiers[p.id];
+            const baseline = p.basePrice * this.marketModifier(cityId, p.id);
             const oldAnchor = this.market[cityId][p.id];
             const noise = (this.rng() - 0.5) * 2 * p.volatility;
             const candidate = oldAnchor * 0.72 + baseline * (1 + noise) * 0.28;
@@ -873,7 +873,25 @@
     }
   }
 
-  const api = { Game, PRODUCTS, CITIES, ROUTES, INTEL_LEVELS, TRANSPORT_LEVELS };
+  // Legacy Game remains the classic/research control. New realtime saves use
+  // the exact selected combo_15 rules, not a second copy of the economy engine.
+  const GINSENG_V091 = Object.freeze({ seoul: 0.8300, busan: 0.9490, fukuoka: 1.1870, osaka: 1.1870, shanghai: 1.1530 });
+  class GameV091 extends Game {
+    static economyVersion = '0.9.1';
+    marketModifier(cityId, productId) {
+      return productId === 'ginseng' ? GINSENG_V091[cityId] : super.marketModifier(cityId, productId);
+    }
+    cargoUpgradeCost() {
+      return this.cargoUpgradeLevel === 0 ? 4000 : super.cargoUpgradeCost();
+    }
+    transportUpgradeCost() {
+      if (this.transportUpgradeLevel === 1) return 4500;
+      if (this.transportUpgradeLevel === 2) return 9000;
+      return super.transportUpgradeCost();
+    }
+  }
+
+  const api = { Game, GameV091, PRODUCTS, CITIES, ROUTES, INTEL_LEVELS, TRANSPORT_LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.MerchantGlobeCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
