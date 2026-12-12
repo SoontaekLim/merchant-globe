@@ -162,6 +162,7 @@ async function main(){
     // that viewport rather than the parent page or a device-sized wrapper.
     const host=await browser.newPage({viewport:{width:1000,height:800}});
     await host.setContent('<iframe title="mobile preview" style="border:0;width:390px;height:640px" src="'+url+'"></iframe>');
+    await host.frameLocator('iframe').locator('#marketList .rt-product-card').first().waitFor();
     const frame=host.frames().find(f=>f.url().startsWith(url));
     if(!frame)throw Error('preview frame unavailable');
     await frame.locator('#marketList .rt-product-card').first().waitFor();
