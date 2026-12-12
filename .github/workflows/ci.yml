@@ -149,3 +149,29 @@ jobs:
           name: economy-adaptive
           path: prototype/web-v0/reports/economy-adaptive.json
           if-no-files-found: error
+
+  economy-diversity:
+    name: Economy diversity (${{ matrix.days }} days)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        days: [60, 365]
+    defaults:
+      run:
+        working-directory: prototype/web-v0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compare trade decision and investment variants
+        run: npm run simulate:diversity -- --runs 50 --days ${{ matrix.days }} --output reports/economy-diversity-${{ matrix.days }}.json
+      - name: Upload diversity report
+        uses: actions/upload-artifact@v4
+        with:
+          name: economy-diversity-${{ matrix.days }}
+          path: prototype/web-v0/reports/economy-diversity-${{ matrix.days }}.json
+          if-no-files-found: error

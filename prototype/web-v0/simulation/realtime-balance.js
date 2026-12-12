@@ -11,6 +11,8 @@ const DIAGNOSTIC_POLICIES = Object.freeze([...POLICIES,
   'cargo_first','intel_first','logistics_first','cargo_delayed','intel_delayed',
   'logistics_delayed','logistics_payback','mixed_first','baseline_no_ginseng','intel_no_ginseng']);
 const ADAPTIVE_POLICIES=Object.freeze(['cargo_adaptive','adaptive_mixed']);
+// Research options are independent of investment policy and never used by the UI.
+const TRADE_MODES=Object.freeze(['profit_day','return_day','freshness_cautious']);
 const RESERVE = 6000;
 const START = 100000;
 const SPEED = 1000;
@@ -87,7 +89,8 @@ function investment(game,policy,context={}) {
 
 // Decisions read ONLY the same local quotes, public routes and observed remote
 // prices available to a player. No remote marketInfo/price/executionPrice calls.
-function opportunities(game,remainingDays,excludeGinseng=false) {
+function opportunities(game,remainingDays,excludeGinseng=false,mode='profit_day') {
+  if(!TRADE_MODES.includes(mode))throw Error('unknown trade mode');
   const candidates=[];
   for (const id of cityIds) {
     if (id===game.cityId) continue;
@@ -109,11 +112,11 @@ function opportunities(game,remainingDays,excludeGinseng=false) {
         const buy=game.executionPrice(game.cityId,product.id,qty,'buy')*qty;
         const quality=product.trait==='perishable'
           ? Math.max(product.freshnessFloor||0.5,1-(product.spoilageRate||0)*route.days) : 1;
-        const agePenalty=Math.min(0.18,Math.max(0,entry.age)*0.025);
+        const agePenalty=mode==='freshness_cautious'?Math.min(.36,Math.max(0,entry.age)*.05):Math.min(0.18,Math.max(0,entry.age)*0.025);
         const unit=Math.max(10,Math.round(entry.price*0.985*quality*(1-agePenalty)/10)*10);
         const estimate=unit*qty-buy-route.cost;
         if (estimate>0) candidates.push({destinationId:id,productId:product.id,qty,estimate,
-          score:estimate/route.days,age:entry.age,days:route.days,limit});
+          score:mode==='return_day'?estimate/(buy+route.cost)/route.days:estimate/route.days,age:entry.age,days:route.days,limit});
       }
     }
   }
@@ -132,8 +135,9 @@ function explore(game,remainingDays,visits) {
       a.route.cost+a.route.days*180-b.route.cost-b.route.days*180||a.id.localeCompare(b.id))[0]||null;
 }
 
-function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass=GameV091}={}) {
+function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass=GameV091,tradeMode='profit_day',cargoCap=Infinity,collectDiversity=false,excludeGinseng=false}={}) {
   options({seed,days,runs:1});
+  if(!TRADE_MODES.includes(tradeMode)||!(cargoCap===Infinity||Number.isSafeInteger(cargoCap)&&cargoCap>=0))throw Error('invalid research options');
   if (![...DIAGNOSTIC_POLICIES,...ADAPTIVE_POLICIES].includes(policy)) throw Error('unknown policy');
   const session=new RealtimeSession({GameClass,seed,startedAtMs:START,msPerDay:SPEED});
   const game=session.game;
@@ -142,6 +146,7 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
     productNet:{},tradeRoutes:{},routePairs:{},investments:[],estimateError:[],informationAges:[],
     periodicAssets:[],routeSavings:0,visits:{seoul:1},cargoFill:[],tradeLimits:{cash:0,cargo:0,stock:0,input:0}};
   const routeHistory=[],tradeHistory=[];
+  const diversity=collectDiversity?{decisions:0,observedDecisions:{},opportunityDecisions:{},opportunityRoutes:{},selectedProducts:{},selectedRoutes:{},profitableProducts:{},realizedByProduct:{},alternativeDecisions:0,nonGinsengAlternativeDecisions:0,ginsengSelected:0,ginsengWithNonGinsengAlternative:0}:null;
   let nextSample=7;
   const sample=()=>{
     const elapsed=(session.nowMs-START)/SPEED;
@@ -167,11 +172,27 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
     // At most one upgrade per decision. Preserve operating capital and allow
     // repeated investment later; all policies share the same reserve rule.
     const action=investment(game,policy,{remaining,routeHistory,tradeHistory});
-    if(action){
+    if(action&&!(action==='upgradeCargo'&&game.cargoUpgradeLevel>=cargoCap)){
       const upgrade=session.perform(action,{},session.nowMs);
       result.investments.push({type:action,day:game.day,cost:upgrade.cost});
     }
-    const best=opportunities(game,remaining,policy.endsWith('_no_ginseng'))[0];
+    const candidates=opportunities(game,remaining,(excludeGinseng||policy.endsWith('_no_ginseng')),tradeMode);
+    const best=candidates[0];
+    if(diversity){
+      diversity.decisions++;
+      const observed=new Set(cityIds.filter(id=>id!==game.cityId).flatMap(id=>game.remoteIntel(id).entries.filter(e=>Number.isFinite(e.price)&&e.price>0).map(e=>e.productId)));
+      const products=new Set(candidates.map(c=>c.productId));
+      const routes=new Set(candidates.map(c=>[game.cityId,c.destinationId].sort().join('<->')));
+      for(const id of observed)bump(diversity.observedDecisions,id);
+      for(const id of products)bump(diversity.opportunityDecisions,id);
+      for(const id of routes)bump(diversity.opportunityRoutes,id);
+      if(products.size>=2)diversity.alternativeDecisions++;
+      if([...products].some(id=>id!=='ginseng'))diversity.nonGinsengAlternativeDecisions++;
+      if(best?.productId==='ginseng'){
+        diversity.ginsengSelected++;
+        if([...products].some(id=>id!=='ginseng'))diversity.ginsengWithNonGinsengAlternative++;
+      }
+    }
     if(best){
       const from=game.cityId;
       const purchase=session.perform('buy',{productId:best.productId,qty:best.qty},session.nowMs);
@@ -185,6 +206,12 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
       result.trades++;
       if(net<0) result.lossTrades++;
       bump(result.productNet,best.productId,net);
+      if(diversity){
+        bump(diversity.selectedProducts,best.productId);
+        bump(diversity.selectedRoutes,[from,best.destinationId].sort().join('<->'));
+        bump(diversity.realizedByProduct,best.productId,net);
+        if(net>0)bump(diversity.profitableProducts,best.productId);
+      }
       bump(result.tradeRoutes,from+'->'+best.destinationId);
       bump(result.routePairs,[from,best.destinationId].sort().join('<->'));
       result.estimateError.push(net-best.estimate);
@@ -203,7 +230,7 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
     sample();
   }
   const totals=session.performanceTotals();
-  return {...result,finalDay:game.day,finalCash:game.cash,finalAssets:game.totalAssets(),
+  return {...result,...(diversity?{diversity}:{}),finalDay:game.day,finalCash:game.cash,finalAssets:game.totalAssets(),
     cargoUsed:game.cargoUsed(),cargoLevel:game.cargoUpgradeLevel,intelLevel:game.intelLevel,
     transportLevel:game.transportUpgradeLevel,...totals};
 }
@@ -304,4 +331,4 @@ function main(argv){
   }
 }
 if(require.main===module) main(process.argv.slice(2));
-module.exports={POLICIES,DIAGNOSTIC_POLICIES,ADAPTIVE_POLICIES,simulate,opportunities,investment,summarize,runBatch,quantile};
+module.exports={POLICIES,DIAGNOSTIC_POLICIES,ADAPTIVE_POLICIES,TRADE_MODES,simulate,opportunities,investment,summarize,runBatch,quantile};
