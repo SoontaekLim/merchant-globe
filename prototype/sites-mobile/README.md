@@ -1,6 +1,8 @@
-# Sites mobile UI 1 — private preview
+# Sites mobile UI 2 — private preview
 
-기준: bda49f9a2ed7b7be8c353d53ff20a3683709dff5, PR #33 병합. 통합 CI #141 및 Chromium CI #2 성공(320/360/390/430/1280px). 브라우저 테스트 스크린샷: https://github.com/SoontaekLim/merchant-globe/actions/runs/48994240353/artifacts/16624667254
+기준: 3a09b376ad517d6ecc79057981d1030619895a62, PR #35 병합. 통합 CI #145 및 Chromium CI #3 성공(320/360/390/430/1280px, 390x480 짧은 viewport, 390x640 iframe). 브라우저 테스트 스크린샷: https://github.com/SoontaekLim/merchant-globe/actions/runs/49009596362/artifacts/16632160664
+
+2차 개선: 100dvh/100vh viewport 앱 셸, 통합 상단 HUD, 하단 safe-area 메뉴, 가운데 콘텐츠 독립 스크롤, 상품 목록 위치 복원, 짧은 안내와 자동 종료 토스트. 1차 패키지는 PR #34의 병합 커밋 1fca226 및 당시 artifact에 보존. 사이트 자체 바깥 프레임 또는 브라우저 주소창을 제거하는 기능은 아니다.
 
 기존 운영 v0.9.1의 원본 경제 기준 5baee0df362f58baed7a415bf7043d11eb2ce68b 유지. 정적 15개 런타임 자산 중 index.html, realtime-app.js, realtime.css만 변경되었다. 나머지 12개는 원본 바이트와 일치. 독립 의뢰 모듈은 실제 연결되지 않았으므로 패키지에 포함하지 않는다. 기존 0.9.1 저장 키/스키마, 클래식 모드 유지. 이 패키지는 새 경제 버전이 아니라 UI 검토 버전이다.
 
@@ -8,9 +10,9 @@ CI에서 고정 모바일 revision 및 원본 경제 revision을 각각 checkout
 
 ## Work/@Sites 적용 지침
 
-기존 Merchant Globe 사이트의 새 비공개 검토 버전을 생성한다. 현재 운영 버전을 유지하고 Deploy하지 않는다. 이 브랜치의 CI artifact merchant-globe-sites-mobile-ui-1 또는 위 고정 커밋의 기존 정적 파일 15개를 입력으로 사용한다. manifest를 확인하고 파일을 그대로 사용한다. 별도 React 재작성, DB, 로그인, API, AI, 공개 공유 금지.
+기존 Merchant Globe 사이트의 새 비공개 검토 버전을 생성한다. 현재 운영 버전을 유지하고 Deploy하지 않는다. 이 브랜치의 CI artifact merchant-globe-sites-mobile-ui-2 또는 위 고정 커밋의 기존 정적 파일 15개를 입력으로 사용한다. manifest를 확인하고 파일을 그대로 사용한다. 별도 React 재작성, DB, 로그인, API, AI, 공개 공유 금지.
 
-- 모바일 320/360/390/430 및 PC 1280에서 메뉴/상품 상세/뒤로가기/가로 넘침/하단 메뉴 safe-area/터치 영역 확인.
+- 모바일 320/360/390/430 및 PC 1280에서 메뉴/상품 상세/뒤로가기/가로 넘침/하단 메뉴 safe-area/터치 영역 확인. 모바일은 게임 자체 viewport의 상하좌우 채움, HUD/메뉴 고정, 중앙 영역만 스크롤, 목록 복귀 위치 및 짧은 높이/iframe 확인. 실제 미리보기 크기와 게임 iframe 크기를 구분하고 가능한 경우 독립 브라우저 탭에서 확인한다.
 - 시장→매입→이동→도착→화물 판매, 운송 중 잠금, 날짜/시세, 저장/복원, 더보기의 속도/JSON/클래식 링크 검증. 의뢰 탭은 준비 중 표시만.
 - 기존 저장을 덮어쓰거나 삭제하지 않는다. 미리보기의 격리 테스트 저장 또는 별도 브라우저 컨텍스트 사용. 운영과 동일 origin을 공유하는 경우 테스트 전에 중단하고 격리 가능 여부 보고.
 - 15개 정적 파일 및 콘솔 오류 확인. HTML 플랫폼 삽입 스크립트와 저장 패키지 원본 해시를 구분. 운영 사이트 소유자 접근 제한 유지.
