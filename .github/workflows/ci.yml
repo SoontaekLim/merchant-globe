@@ -118,3 +118,34 @@ jobs:
           name: realtime-holdout-${{ matrix.days }}
           path: prototype/web-v0/reports/realtime-holdout-${{ matrix.days }}.json
           if-no-files-found: error
+
+  economy-stress:
+    name: Economy stress and adaptive policies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: prototype/web-v0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run 500 stress cases
+        run: npm run simulate:stress -- --runs 100
+      - name: Upload stress report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: economy-stress
+          path: prototype/web-v0/reports/economy-stress.json
+          if-no-files-found: error
+      - name: Compare adaptive investment policies
+        run: npm run simulate:stress -- --mode adaptive --runs 100 --days 365 --seed adaptive-v1 --output reports/economy-adaptive.json
+      - name: Upload adaptive report
+        uses: actions/upload-artifact@v4
+        with:
+          name: economy-adaptive
+          path: prototype/web-v0/reports/economy-adaptive.json
+          if-no-files-found: error
