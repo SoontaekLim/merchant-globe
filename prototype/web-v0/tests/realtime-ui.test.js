@@ -488,3 +488,32 @@ test('새 게임 저장 실패는 기존 세션과 저장을 보존하고 재시
   assert.equal(page.elements.get('resetDialog').open,false);
   assert.equal(page.elements.get('mobileCargoCount').textContent,'0 / 20');
 });
+
+test('타이틀 진입은 현재 실시간 저장을 변경하지 않는다', () => {
+  const page=launchApp();
+  assert.equal(page.elements.get('titleScreen').open,true);
+  const before=page.saved();
+  page.elements.get('titleStart').dispatch('click');
+  assert.equal(page.elements.get('titleScreen').open,false);
+  assert.deepEqual(page.saved(),before);
+  const reloaded=launchApp(undefined,[...page.storage]);
+  assert.equal(reloaded.elements.get('titleScreen').open,true);
+  reloaded.elements.get('titleStart').dispatch('click');
+  assert.deepEqual(reloaded.saved(),before);
+});
+test('승인한 상품 이미지 12종과 UI 아트 파일은 정적 로컬 자산이다', () => {
+  for(const product of Core.PRODUCTS){
+    const data=fs.readFileSync(path.join(root,'art-'+product.id+'.webp'));
+    assert.equal(data.subarray(0,4).toString(),'RIFF');
+    assert.equal(data.subarray(8,12).toString(),'WEBP');
+  }
+  for(const name of ['harbor','logo','start','shop']) assert.ok(fs.statSync(path.join(root,'art-'+name+'.webp')).size>1000);
+  for(const name of ['market','cargo','move','contracts','more','coin','ship','growth','scale']) assert.match(fs.readFileSync(path.join(root,'art-'+name+'.svg'),'utf8'),/^<svg/);
+  const page=launchApp();
+  assert.equal(page.elements.get('marketList').children.length,12);
+  for(const card of page.elements.get('marketList').children){
+    assert.match(card.innerHTML,/art-product-list.*src="art-[a-z]+\.webp"/);
+    assert.match(card.innerHTML,/art-product-detail.*src="art-[a-z]+\.webp"/);
+  }
+  assert.ok(html.includes('href="merchant-theme.css"'));
+});
