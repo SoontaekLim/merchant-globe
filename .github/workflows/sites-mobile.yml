@@ -19,7 +19,7 @@ jobs:
       - name: Checkout frozen mobile UI revision
         uses: actions/checkout@v4
         with:
-          ref: bda49f9a2ed7b7be8c353d53ff20a3683709dff5
+          ref: 3a09b376ad517d6ecc79057981d1030619895a62
           path: .sites-mobile
           persist-credentials: false
       - name: Checkout original economy revision
@@ -39,6 +39,6 @@ jobs:
       - name: Upload private mobile preview input
         uses: actions/upload-artifact@v4
         with:
-          name: merchant-globe-sites-mobile-ui-1
+          name: merchant-globe-sites-mobile-ui-2
           path: prototype/sites-mobile/dist/
           if-no-files-found: error

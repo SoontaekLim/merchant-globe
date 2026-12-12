@@ -5,7 +5,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const root=process.env.SITES_MOBILE_ROOT?path.resolve(process.env.SITES_MOBILE_ROOT):path.resolve(__dirname,'..','..','prototype','web-v0');
 const out=path.resolve(__dirname,'dist');
-const baseline="bda49f9a2ed7b7be8c353d53ff20a3683709dff5";
+const baseline="3a09b376ad517d6ecc79057981d1030619895a62";
 const files=[
   {
     "file": "app.js",
@@ -29,7 +29,7 @@ const files=[
   },
   {
     "file": "index.html",
-    "blob": "57e8aacad770f7d29f31c2308be0612721f8c7fd"
+    "blob": "c7d875fc8b7c87a7da87e58561594c2a5508aff3"
   },
   {
     "file": "market-decision.js",
@@ -41,7 +41,7 @@ const files=[
   },
   {
     "file": "realtime-app.js",
-    "blob": "381bd7cfef54a7d61b2b14ff01a47b69d812b9c3"
+    "blob": "4556ba9e4791150abe65979fd1cda5d3b6bf3c42"
   },
   {
     "file": "realtime-core.js",
@@ -49,7 +49,7 @@ const files=[
   },
   {
     "file": "realtime.css",
-    "blob": "b3c8e6905fd86029e116ce570d786accbad4c7e0"
+    "blob": "2e0cc77c9d73274e12fe19755921dba7314b30e8"
   },
   {
     "file": "remote-comparison.js",
@@ -80,7 +80,7 @@ function build(){
   });
   fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
   for(const {file,data} of entries)fs.writeFileSync(path.join(out,file),data);
-  const manifest={format:1,baseline,economyVersion:'0.9.1',previewVersion:'mobile-ui-1',entry:'index.html',
+  const manifest={format:1,baseline,economyVersion:'0.9.1',previewVersion:'mobile-ui-2',entry:'index.html',
     files:entries.map(({data,...row})=>row)};
   fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   console.log('SITES_PACKAGE '+JSON.stringify({baseline,files:entries.length,bytes:entries.reduce((n,x)=>n+x.bytes,0)}));
