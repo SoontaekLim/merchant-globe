@@ -1,6 +1,8 @@
-# Sites mobile UI 2 — private preview
+# Sites mobile UI 2 + reset fix — private preview
 
-기준: 3a09b376ad517d6ecc79057981d1030619895a62, PR #35 병합. 통합 CI #145 및 Chromium CI #3 성공(320/360/390/430/1280px, 390x480 짧은 viewport, 390x640 iframe). 브라우저 테스트 스크린샷: https://github.com/SoontaekLim/merchant-globe/actions/runs/49009596362/artifacts/16632160664
+기준: def96a20d80490af15cc0c3c58c00ea7879ed106, PR #37 병합. 통합 CI #150 8개 작업 및 Chromium CI #5 성공(320/360/390/430/1280px, 짧은 viewport, 390x640 iframe, allow-modals 없는 sandbox 새 게임/저장 초기화). 브라우저 테스트 스크린샷: https://github.com/SoontaekLim/merchant-globe/actions/runs/49018238656/artifacts/16635358228
+
+수정: 실시간 새 게임 및 저장 삭제 버튼의 native confirm을 HTML dialog로 교체. 명시적 확인 후 현재 v0.9.1 저장 키만 원자적으로 교체하며 실패 시 기존 세션·저장 유지. 취소/ESC, 재접속 복원, 속도 유지. 이전 경제/클래식 저장 유지. 실제 Sites 원인은 독립 확인되지 않았으며 호스트 검증 필요. 기존 UI 2차 패키지는 PR #36 병합 cd5e768 및 해당 artifact에 보존.
 
 2차 개선: 100dvh/100vh viewport 앱 셸, 통합 상단 HUD, 하단 safe-area 메뉴, 가운데 콘텐츠 독립 스크롤, 상품 목록 위치 복원, 짧은 안내와 자동 종료 토스트. 1차 패키지는 PR #34의 병합 커밋 1fca226 및 당시 artifact에 보존. 사이트 자체 바깥 프레임 또는 브라우저 주소창을 제거하는 기능은 아니다.
 
@@ -10,12 +12,12 @@ CI에서 고정 모바일 revision 및 원본 경제 revision을 각각 checkout
 
 ## Work/@Sites 적용 지침
 
-기존 Merchant Globe 사이트의 새 비공개 검토 버전을 생성한다. 현재 운영 버전을 유지하고 Deploy하지 않는다. 이 브랜치의 CI artifact merchant-globe-sites-mobile-ui-2 또는 위 고정 커밋의 기존 정적 파일 15개를 입력으로 사용한다. manifest를 확인하고 파일을 그대로 사용한다. 별도 React 재작성, DB, 로그인, API, AI, 공개 공유 금지.
+기존 Merchant Globe 사이트의 새 비공개 검토 버전을 생성한다. 현재 운영 버전을 유지하고 Deploy하지 않는다. 이 브랜치의 CI artifact merchant-globe-sites-mobile-ui-2-reset-fix 또는 위 고정 커밋의 기존 정적 파일 15개를 입력으로 사용한다. manifest를 확인하고 파일을 그대로 사용한다. 별도 React 재작성, DB, 로그인, API, AI, 공개 공유 금지.
 
 - 모바일 320/360/390/430 및 PC 1280에서 메뉴/상품 상세/뒤로가기/가로 넘침/하단 메뉴 safe-area/터치 영역 확인. 모바일은 게임 자체 viewport의 상하좌우 채움, HUD/메뉴 고정, 중앙 영역만 스크롤, 목록 복귀 위치 및 짧은 높이/iframe 확인. 실제 미리보기 크기와 게임 iframe 크기를 구분하고 가능한 경우 독립 브라우저 탭에서 확인한다.
 - 시장→매입→이동→도착→화물 판매, 운송 중 잠금, 날짜/시세, 저장/복원, 더보기의 속도/JSON/클래식 링크 검증. 의뢰 탭은 준비 중 표시만.
-- 기존 저장을 덮어쓰거나 삭제하지 않는다. 미리보기의 격리 테스트 저장 또는 별도 브라우저 컨텍스트 사용. 운영과 동일 origin을 공유하는 경우 테스트 전에 중단하고 격리 가능 여부 보고.
-- 15개 정적 파일 및 콘솔 오류 확인. HTML 플랫폼 삽입 스크립트와 저장 패키지 원본 해시를 구분. 운영 사이트 소유자 접근 제한 유지.
+- 기존 운영 저장을 덮어쓰거나 삭제하지 않는다. 미리보기의 격리 테스트 저장 또는 별도 브라우저 컨텍스트 사용. 운영과 동일 origin을 공유하는 경우 테스트 전에 중단하고 격리 가능 여부 보고. 격리 환경에서 상품 매입 후 새 게임 버튼 → 취소 시 상태 유지 → 새 게임 확인 시 서울/Day 1/10,000원/빈 20칸 → 재접속 복원, 저장 삭제 확인도 검증한다. 초기화 전 같은 저장을 쓰는 다른 탭을 닫는다.
+- 15개 정적 파일 및 콘솔 오류 확인. HTML 플랫폼 삽입 스크립트와 저장 패키지 원본 해시를 구분. 운영 사이트 비공개 설정 및 소유자·기존 초대 테스터의 권한 유지. 기존 테스터를 제거하지 않는다.
 - 현재 검토 버전과 운영 버전 구분, 화면 캡처 및 결과 보고. 사용자 검토와 승인 전 Deploy 금지.
 
 Chromium 자동 검증은 실제 Sites 호스트/iOS Safari/Android 기기 검증을 대신하지 않는다. 실제 비공개 미리보기 생성 도구는 Work/Codex에서만 접근 가능하며 이 PR에서는 배포하지 않는다.
