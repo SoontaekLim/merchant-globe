@@ -83,7 +83,11 @@ async function main(){
       await page.goto(url);
       await enterTitle(page,String(width),path.join(output,width+'-title.png'));
       await page.locator('#marketList .rt-product-card').first().waitFor();
-      await page.waitForFunction(()=>[...document.querySelectorAll('.art-product')].length===24&&[...document.querySelectorAll('.art-product')].every(i=>i.complete&&i.naturalWidth>0));
+      // Wait until loading finishes, then report specific missing image URLs
+      // rather than an opaque timeout when any single asset fails to decode.
+      await page.waitForFunction(()=>[...document.querySelectorAll('.art-product')].length===24&&[...document.querySelectorAll('.art-product')].every(i=>i.complete));
+      const broken=await page.locator('.art-product').evaluateAll(images=>images.filter(i=>i.naturalWidth===0).map(i=>i.getAttribute('src')));
+      assert.deepEqual(broken,[],width+' broken product images');
       await overflow(page,width+' initial');
       if(width!==1280){
         assert.ok(await page.locator('.rt-mobile-nav').isVisible());
