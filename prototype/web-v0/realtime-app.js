@@ -287,6 +287,13 @@
       '</div>').join('') + '</div>';
   }
 
+  // Art is presentation only. The id is from the trusted static PRODUCTS list.
+  function productArt(productId, variant) {
+    return '<img class="art-product art-product-' + variant + '" src="art-' + escapeText(productId) +
+      '.webp" alt="" width="' + (variant === 'detail' ? 96 : 48) +
+      '" height="' + (variant === 'detail' ? 96 : 48) + '" draggable="false" />';
+  }
+
   function renderMarket() {
     const game = session.game;
     if (session.transit || catchingUp || selectedMarketCity !== game.cityId) selectedProductId = null;
@@ -351,10 +358,11 @@
       card.innerHTML =
         '<button class="rt-mobile-product rt-mobile-only" type="button" id="mobile-product-' + product.id +
         '" aria-expanded="' + String(selectedProductId === product.id) + '">' +
+        productArt(product.id, 'list') +
         '<span class="rt-mobile-product-name"><strong>' + escapeText(product.name) + '</strong><small>보유 ' + item.qty + '개</small></span>' +
         '<span class="rt-mobile-product-price"><strong>' + money(info.price) + '</strong><small class="' + trendClass + '">' +
         (trendChange == null ? '전일 기록 없음' : pct(trendChange)) + '</small></span><span aria-hidden="true">›</span></button>' +
-        '<div class="rt-product-detail"><div class="rt-product-head"><div><strong>' + escapeText(product.name) + '</strong>' +
+        '<div class="rt-product-detail"><div class="rt-product-head">' + productArt(product.id, 'detail') + '<div class="rt-product-identity"><strong>' + escapeText(product.name) + '</strong>' +
         '<small>화물 ' + (product.cargoSize || 1) + '칸 · ' + escapeText(product.traitLabel) + '</small></div>' +
         '<div class="rt-product-price"><strong>' + money(info.price) + '</strong><small class="' +
         (deviation >= 0 ? 'positive' : 'negative') + '">기준가 대비 ' + pct(deviation) + '</small></div></div>' +
@@ -432,7 +440,7 @@
       const diff = 100 * (value / item.avgCost - 1);
       const startingQty = Math.min(item.qty, cargoQty[product.id] || 1);
       card.innerHTML =
-        '<div class="cargo-item-heading"><div><strong>' + escapeText(product.name) + ' × ' + item.qty + '</strong>' +
+        '<div class="cargo-item-heading">' + productArt(product.id, 'cargo') + '<div><strong>' + escapeText(product.name) + ' × ' + item.qty + '</strong>' +
         '<small>평균 ' + money(item.avgCost) + ' · 보유 손익 <span class="' + (diff >= 0 ? 'positive' : 'negative') + '">' +
         pct(diff) + '</span></small></div></div>' +
         '<div class="cargo-sale-form"><label class="cargo-qty-label">판매 수량 ' +
@@ -526,7 +534,7 @@
       button.className = 'route-button';
       button.type = 'button';
       button.disabled = Boolean(session.transit) || catchingUp || game.cash < route.cost;
-      button.innerHTML = '<strong>' + CITIES[cityId].name + '</strong>' +
+      button.innerHTML = '<strong><img class="art-route-icon" src="art-ship.svg" alt="" /> ' + CITIES[cityId].name + '</strong>' +
         '<span class="route-cost">' + money(route.cost) + '</span>' +
         '<span>' + route.days + '일 · 도착까지 ' + formatSeconds(route.days * session.msPerDay) + '</span>';
       button.addEventListener('click', () => act('startTravel', { destinationId: cityId }));
@@ -899,10 +907,19 @@
     closeReset();
   });
 
+  // Opening the title must not create another game, reset the save, or pause
+  // the existing realtime clock. The same restored session is used on entry.
+  el('titleStart').addEventListener('click', () => {
+    el('titleScreen').close();
+    if (typeof el('gameContent').focus === 'function') el('gameContent').focus({ preventScroll: true });
+  });
+  el('titleScreen').addEventListener('cancel', (event) => event.preventDefault());
+
   const loaded = restore();
   if (!loaded) buildNewSession(Number(el('speedSelect').value));
   if (saveEnabled) store();
   render();
+  el('titleScreen').showModal();
   window.setInterval(sync, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 })();

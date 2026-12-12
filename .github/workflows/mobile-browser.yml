@@ -7,6 +7,8 @@ on:
       - 'prototype/web-v0/realtime-app.js'
       - 'prototype/web-v0/realtime.css'
       - 'prototype/web-v0/styles.css'
+      - 'prototype/web-v0/merchant-theme.css'
+      - 'prototype/web-v0/art-*'
       - 'prototype/web-v0/tests/mobile-browser.js'
       - '.github/workflows/mobile-browser.yml'
   workflow_dispatch:

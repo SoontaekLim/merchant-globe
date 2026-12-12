@@ -7,12 +7,12 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const output=path.join(root,'reports','mobile-browser');
 fs.mkdirSync(output,{recursive:true});
-const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://127.0.0.1').pathname;
   if(pathname==='/favicon.ico'){res.writeHead(204);return res.end();}
   const name=pathname==='/'?'index.html':pathname.slice(1);
-  if(!/^[a-z0-9-]+\.(html|js|css)$/.test(name)||!fs.existsSync(path.join(root,name))){res.writeHead(404);return res.end();}
+  if(!/^[a-z0-9-]+\.(html|js|css|webp|svg)$/.test(name)||!fs.existsSync(path.join(root,name))){res.writeHead(404);return res.end();}
   res.writeHead(200,{'Content-Type':mime[path.extname(name)],'Cache-Control':'no-store'});
   res.end(fs.readFileSync(path.join(root,name)));
 });
@@ -53,6 +53,21 @@ async function state(page){
     return {cash:s.game.cash,city:s.game.cityId,qty:s.game.inventory.rice.qty,transit:s.transit,now:s.nowMs,day:s.game.day};
   });
 }
+async function enterTitle(page, label, screenshot){
+  await page.locator('#titleScreen[open]').waitFor();
+  const before=await state(page);
+  const dimensions=await page.locator('#titleScreen').evaluate(e=>{
+    const r=e.getBoundingClientRect();
+    return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight};
+  });
+  assert.ok(Math.abs(dimensions.x)<=1&&Math.abs(dimensions.y)<=1&&Math.abs(dimensions.w-dimensions.vw)<=1&&Math.abs(dimensions.h-dimensions.vh)<=1,label+' title '+JSON.stringify(dimensions));
+  await page.waitForFunction(()=>[...document.querySelectorAll('#titleScreen img')].every(i=>i.complete&&i.naturalWidth>0));
+  if(screenshot)await page.screenshot({path:screenshot,fullPage:false});
+  await page.locator('#titleStart').click();
+  assert.equal(await page.locator('#titleScreen').isVisible(),false);
+  const after=await state(page);
+  assert.equal(after.cash,before.cash);assert.equal(after.qty,before.qty);assert.equal(after.city,before.city);
+}
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
@@ -66,7 +81,13 @@ async function main(){
       page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
       await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
       await page.goto(url);
+      await enterTitle(page,String(width),path.join(output,width+'-title.png'));
       await page.locator('#marketList .rt-product-card').first().waitFor();
+      // Wait until loading finishes, then report specific missing image URLs
+      // rather than an opaque timeout when any single asset fails to decode.
+      await page.waitForFunction(()=>[...document.querySelectorAll('.art-product')].length===24&&[...document.querySelectorAll('.art-product')].every(i=>i.complete));
+      const broken=await page.locator('.art-product').evaluateAll(images=>images.filter(i=>i.naturalWidth===0).map(i=>i.getAttribute('src')));
+      assert.deepEqual(broken,[],width+' broken product images');
       await overflow(page,width+' initial');
       if(width!==1280){
         assert.ok(await page.locator('.rt-mobile-nav').isVisible());
@@ -85,7 +106,7 @@ async function main(){
         assert.equal(await page.locator('.rt-product-detail:visible').count(),0);
         assert.equal(await page.locator('.rt-mobile-product:visible').count(),12);
         await page.screenshot({path:path.join(output,width+'-market.png'),fullPage:false});
-        for(const view of views)await tab(page,view);
+        for(const view of views){await tab(page,view);if(width===390)await page.screenshot({path:path.join(output,'390-'+view+'.png'),fullPage:false});}
         await tab(page,'market');
         await page.locator('#mobile-product-rice').click();
         assert.equal(await page.locator('.rt-product-detail:visible').count(),1);
@@ -106,11 +127,14 @@ async function main(){
           assert.equal(await page.locator('.rt-product-detail:visible').count(),0);
           assert.ok(await page.locator('#transitPanel').isVisible());
           await page.reload();
+          await enterTitle(page,'390 restored transit');
           assert.ok((await state(page)).transit);
           const remaining=travelling.transit.arriveAtMs-travelling.now+2000;
           await page.clock.fastForward(remaining);
           await page.waitForFunction(()=>document.getElementById('gameShell').dataset.transit==='false');
           await tab(page,'cargo');
+          await page.waitForFunction(()=>[...document.querySelectorAll('.art-product-cargo')].some(i=>i.complete&&i.naturalWidth>0));
+          await page.screenshot({path:path.join(output,'390-cargo.png'),fullPage:false});
           await page.locator('.cargo-sell-all').click();
           assert.equal((await state(page)).qty,0);
           await tab(page,'more');
@@ -169,6 +193,7 @@ async function main(){
     await host.frameLocator('iframe').locator('#marketList .rt-product-card').first().waitFor();
     const frame=host.frames().find(f=>f.url().startsWith(url));
     if(!frame)throw Error('preview frame unavailable');
+    await enterTitle(frame,'embedded 390x640');
     await frame.locator('#marketList .rt-product-card').first().waitFor();
     await appShell(frame,'embedded 390x640');
     await host.screenshot({path:path.join(output,'embedded-preview.png')});
@@ -192,6 +217,7 @@ async function main(){
     assert.equal(await frame.locator('#resetDialog').isVisible(),false);
     assert.equal(await frame.locator('#gameShell').getAttribute('data-mobile-view'),'market');
     await frame.goto(url);
+    await enterTitle(frame,'embedded restored reset');
     await frame.locator('#marketList .rt-product-card').first().waitFor();
     assert.equal((await state(frame)).cash,10000);
     await tab(frame,'more');

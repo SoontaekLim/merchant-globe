@@ -7,8 +7,9 @@
   <title>Merchant Globe 0.9.1 — 실시간 무역</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="realtime.css" />
+  <link rel="stylesheet" href="merchant-theme.css" />
 </head>
-<body class="rt-page">
+<body class="rt-page merchant-theme">
 <div class="app-shell rt-app" id="gameShell" data-mobile-view="market" data-product-selected="false">
   <header class="topbar rt-topbar">
     <div>
@@ -23,7 +24,7 @@
     <section class="status-grid" aria-label="실시간 게임 상태">
       <article class="stat-card"><span>위치</span><strong id="currentCity">서울</strong><small id="cityDetail">대한민국</small></article>
       <article class="stat-card"><span>경제 날짜</span><strong id="day">Day 1 · 무제한</strong><small id="nextTick">다음 갱신까지 —</small></article>
-      <article class="stat-card"><span>현금</span><strong id="cash">₩10,000</strong><small>거래 가능한 자금</small></article>
+      <article class="stat-card rt-cash-stat"><span>현금</span><strong id="cash">₩10,000</strong><small>거래 가능한 자금</small></article>
       <article class="stat-card accent rt-assets-status"><span>총 자산</span><strong id="assets">₩10,000</strong><small>화물은 현재 표시 도시 시세 평가</small></article>
       <article class="stat-card rt-mobile-only rt-mobile-cargo-status"><span>화물칸</span><strong id="mobileCargoCount">0 / 20</strong></article>
     </section>
@@ -87,13 +88,14 @@
           </label>
           <details class="rt-help-disclosure"><summary>시세 기준 안내</summary><small id="marketSortHelp">직접 관측한 시세만 비교합니다.</small></details>
         </div>
+        <div class="rt-scene rt-market-scene" aria-hidden="true"><span>현지 교역소</span></div>
         <div id="marketList" class="rt-market-list"></div>
       </section>
 
       <aside class="rt-side-stack">
         <section class="panel rt-growth-panel" data-mobile-panel="more" aria-label="상인 성장 투자">
           <p class="section-label">MERCHANT GROWTH</p>
-          <h2>상인 성장 · 재투자</h2>
+          <h2><img class="art-heading-icon" src="art-growth.svg" alt="" /> 상인 성장 · 재투자</h2>
           <p id="growthContext" class="rt-helper muted"></p>
           <div class="rt-growth-card">
             <strong>화물칸 확장</strong>
@@ -118,7 +120,7 @@
         </section>
         <section class="panel" data-mobile-panel="cargo">
           <div class="panel-heading compact">
-            <div><p class="section-label">CARGO</p><h2>화물칸 · 직접 판매</h2></div>
+            <div><p class="section-label">CARGO</p><h2><img class="art-heading-icon" src="art-cargo.svg" alt="" /> 화물칸 · 직접 판매</h2></div>
             <strong id="cargoCount">0 / 20</strong>
           </div>
           <div class="progress"><div id="cargoBar"></div></div>
@@ -128,7 +130,8 @@
 
         <section class="panel" data-mobile-panel="move">
           <p class="section-label">ROUTES</p>
-          <h2>다음 도시로 운송</h2>
+          <h2><img class="art-heading-icon" src="art-move.svg" alt="" /> 다음 도시로 운송</h2>
+          <div class="rt-scene rt-harbor-scene" aria-hidden="true"><span>교역 항로</span></div>
           <p class="muted rt-helper">출발하면 현재 운송비가 즉시 차감되고, 표시된 시간 후 도착합니다.</p>
           <div id="routeList" class="route-list"></div>
         </section>
@@ -146,7 +149,7 @@
           </label>
           <div id="intelList" class="rt-intel-list"></div>
           <section class="rt-compare-section" aria-label="도시별 무역 비교">
-            <h3>도시별 무역 비교</h3>
+            <h3><img class="art-heading-icon" src="art-scale.svg" alt="" /> 도시별 무역 비교</h3>
             <div class="rt-compare-controls">
               <label class="rt-intel-label" for="compareProduct">상품
                 <select id="compareProduct"></select>
@@ -178,7 +181,7 @@
       </section>
       <section class="panel" data-mobile-panel="more">
         <p class="section-label">TRADE JOURNAL</p>
-        <h2>최근 행동 · 누적 성과</h2>
+        <h2><img class="art-heading-icon" src="art-more.svg" alt="" /> 최근 행동 · 누적 성과</h2>
         <p class="rt-mobile-only rt-mobile-assets">총 자산 <strong id="mobileAssets">₩10,000</strong> <small>화물 시세 평가 포함</small></p>
         <div id="performance" class="rt-performance"></div>
         <section class="rt-history-section" aria-label="일간 및 주간 거래 손익">
@@ -217,18 +220,29 @@
         </details>
       </section>
       <section class="panel rt-mobile-only" data-mobile-panel="contracts">
-        <h2>무역 의뢰</h2><p class="muted">의뢰 시스템 준비 중입니다.</p>
+        <h2><img class="art-heading-icon" src="art-contracts.svg" alt="" /> 무역 의뢰</h2><div class="rt-contract-placeholder"><img src="art-contracts.svg" alt="" /><p class="muted">의뢰 시스템 준비 중입니다.</p></div>
       </section>
     </div>
     </div>
   </main>
   <nav class="rt-mobile-nav" aria-label="게임 메뉴">
-    <button id="nav-market" data-view="market" aria-current="page" type="button"><span aria-hidden="true">▤</span>시장</button>
-    <button id="nav-cargo" data-view="cargo" type="button"><span aria-hidden="true">▣</span>화물</button>
-    <button id="nav-move" data-view="move" type="button"><span aria-hidden="true">➤</span>이동</button>
-    <button id="nav-contracts" data-view="contracts" type="button"><span aria-hidden="true">▧</span>의뢰</button>
-    <button id="nav-more" data-view="more" type="button"><span aria-hidden="true">☰</span>더보기</button>
+    <button id="nav-market" data-view="market" aria-current="page" type="button"><img class="art-nav-icon" src="art-market.svg" alt="" />시장</button>
+    <button id="nav-cargo" data-view="cargo" type="button"><img class="art-nav-icon" src="art-cargo.svg" alt="" />화물</button>
+    <button id="nav-move" data-view="move" type="button"><img class="art-nav-icon" src="art-move.svg" alt="" />이동</button>
+    <button id="nav-contracts" data-view="contracts" type="button"><img class="art-nav-icon" src="art-contracts.svg" alt="" />의뢰</button>
+    <button id="nav-more" data-view="more" type="button"><img class="art-nav-icon" src="art-more.svg" alt="" />더보기</button>
   </nav>
+  <dialog id="titleScreen" class="merchant-title" aria-label="Merchant Globe · 거상의 지도">
+    <div class="merchant-title-brand">
+      <img class="merchant-title-logo" src="art-logo.webp" alt="거상의 지도" />
+      <p class="merchant-title-en" lang="en">Merchant Globe</p>
+    </div>
+    <div class="merchant-title-actions">
+      <p class="merchant-title-line">한 사람의 상인, 세상으로 향하는 길.</p>
+      <button id="titleStart" class="merchant-title-start" type="button" aria-label="거래 시작" autofocus><img src="art-start.webp" alt="거래 시작" /></button>
+      <p class="merchant-title-version">MERCHANT GLOBE · 0.9.1</p>
+    </div>
+  </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <dialog id="resetDialog" class="rt-reset-dialog" aria-labelledby="resetTitle" aria-describedby="resetDescription">
     <h2 id="resetTitle">새 게임 시작</h2>
