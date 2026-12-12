@@ -27,6 +27,8 @@
   let selectedMarketCity = null;
   let marketListScroll = 0;
   let mobileToastTimer = null;
+  let pendingReset = null;
+  let resetTrigger = null;
   let session = null;
   let selectedIntelCity = 'busan';
   let plannedCityId = null;
@@ -102,11 +104,15 @@
     }
   }
 
-  function buildNewSession(speed) {
+  function createNewSession(speed) {
     const now = Date.now();
-    session = new Realtime.RealtimeSession({
+    return new Realtime.RealtimeSession({
       GameClass: Game, seed: now, startedAtMs: now, msPerDay: speed
     });
+  }
+
+  function buildNewSession(speed, prepared = createNewSession(speed)) {
+    session = prepared;
     catchingUp = false;
     selectedProductId = null;
     selectedMarketCity = null;
@@ -120,6 +126,7 @@
     el('compareMode').value = 'buy';
     el('compareQty').value = '1';
     el('tradeQty').value = '5';
+    el('keepTravelCost').checked = true;
     el('speedSelect').value = String(speed);
     Object.keys(cargoQty).forEach((key) => delete cargoQty[key]);
   }
@@ -832,23 +839,64 @@
   el('upgradeIntelBtn').addEventListener('click', () => act('upgradeIntel', {}));
   el('saveBtn').addEventListener('click', () => sync(Date.now(), true));
   el('exportBtn').addEventListener('click', exportLog);
-  el('newGameBtn').addEventListener('click', () => {
-    if ((!saveEnabled || catchingUp || session.game.day > 1 || session.actions.length || session.archivedActions) &&
-        !window.confirm('현재 실시간 게임 저장을 새 게임으로 덮어쓸까요?')) return;
+  function requestReset(mode, trigger) {
+    const dialog = el('resetDialog');
+    if (pendingReset || dialog.open) return;
+    pendingReset = mode;
+    resetTrigger = trigger;
+    el('resetTitle').textContent = mode === 'delete' ? '저장 초기화' : '새 게임 시작';
+    el('resetDescription').textContent = mode === 'delete'
+      ? '현재 0.9.1 실시간 저장을 초기화하고 새 게임으로 교체합니다.'
+      : '현재 실시간 게임 진행을 덮어쓰고 새로 시작합니다.';
+    el('resetConfirmBtn').textContent = mode === 'delete' ? '초기화하고 시작' : '새로 시작';
+    el('resetError').hidden = true;
+    el('resetError').textContent = '';
+    dialog.showModal();
+  }
+
+  function closeReset(restoreFocus = true) {
+    const trigger = resetTrigger;
+    pendingReset = null;
+    resetTrigger = null;
+    el('resetDialog').close();
+    if (restoreFocus && trigger && typeof trigger.focus === 'function') trigger.focus({ preventScroll: true });
+  }
+
+  function confirmReset() {
+    if (!pendingReset || !el('resetDialog').open) return;
+    const mode = pendingReset;
+    const speed = session.msPerDay;
+    let next;
+    try {
+      // Prepare and atomically replace only the current save key. Never
+      // delete the old save first: quota/security failure must preserve it.
+      next = createNewSession(speed);
+      const serialized = JSON.stringify(next.toSave());
+      localStorage.setItem(SAVE_KEY, serialized);
+    } catch (error) {
+      el('resetError').textContent = '새 게임을 저장하지 못했습니다. 기존 진행은 유지됩니다. (' + error.message + ')';
+      el('resetError').hidden = false;
+      return;
+    }
     saveEnabled = true;
-    buildNewSession(Number(el('speedSelect').value));
-    store();
+    buildNewSession(speed, next);
+    el('saveStatus').textContent = '자동저장됨';
+    closeReset(false);
     render();
-    notify('새로운 실시간 무역을 시작했습니다.');
-  });
-  el('deleteSaveBtn').addEventListener('click', () => {
-    if (!window.confirm('0.9.1 실시간 저장을 삭제하고 새 게임을 시작할까요? (이전 경제 및 30일 저장은 유지됩니다)')) return;
-    try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* storage may be disabled */ }
-    saveEnabled = true;
-    buildNewSession(Number(el('speedSelect').value));
-    store();
-    render();
-    notify('실시간 저장을 초기화하고 새 게임을 시작했습니다.');
+    if (isMobile()) {
+      el('gameContent').scrollTop = 0;
+      el('gameContent').focus({ preventScroll: true });
+    } else if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+    notify(mode === 'delete' ? '실시간 저장을 초기화하고 새 게임을 시작했습니다.' : '새로운 실시간 무역을 시작했습니다.');
+  }
+
+  el('newGameBtn').addEventListener('click', () => requestReset('new', el('newGameBtn')));
+  el('deleteSaveBtn').addEventListener('click', () => requestReset('delete', el('deleteSaveBtn')));
+  el('resetCancelBtn').addEventListener('click', () => closeReset());
+  el('resetConfirmBtn').addEventListener('click', confirmReset);
+  el('resetDialog').addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeReset();
   });
 
   const loaded = restore();

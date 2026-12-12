@@ -315,3 +315,21 @@
   .rt-app[data-recovery="true"] .rt-clock-info { display: none; }
   .rt-app .rt-mobile-nav { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom,0px)); }
 }
+
+/* In-game confirmation: HTML dialog does not require the host's allow-modals
+   permission for native JavaScript confirm(). It also works in the app shell. */
+.rt-reset-dialog {
+  box-sizing: border-box; width: min(420px,calc(100% - 24px));
+  max-width: calc(100% - 24px); max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px); overflow: auto;
+  padding: 18px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--panel); color: var(--text); box-shadow: 0 16px 48px #0008;
+}
+.rt-reset-dialog::backdrop { background: rgba(0,0,0,.68); }
+.rt-reset-dialog h2 { font-size: 1.15rem; margin: 0 0 10px; }
+.rt-reset-dialog p { margin: 8px 0; overflow-wrap: anywhere; font-size: .88rem; }
+.rt-reset-summary { padding: 10px; background: var(--bg); border-radius: 8px; }
+.rt-reset-error { color: var(--danger); }
+.rt-reset-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 16px; }
+.rt-reset-actions button { min-height: 44px; white-space: normal; }
+.rt-reset-confirm { border-color: var(--danger); color: var(--danger); font-weight: 750; }
