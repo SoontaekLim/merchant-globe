@@ -21,6 +21,21 @@ async function overflow(page,label){
   const dims=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(dims.scroll<=dims.w+1,label+' horizontal overflow '+JSON.stringify(dims));
 }
+async function appShell(page,label){
+  const box=await page.evaluate(()=>{
+    const rect=id=>{const r=document.getElementById(id).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};
+    const content=document.getElementById('gameContent'), nav=document.querySelector('.rt-mobile-nav').getBoundingClientRect();
+    return {w:innerWidth,h:innerHeight,docH:document.documentElement.scrollHeight,docW:document.documentElement.scrollWidth,
+      docY:scrollY,shell:rect('gameShell'),hud:rect('gameHud'),content:rect('gameContent'),
+      nav:{top:nav.top,bottom:nav.bottom,left:nav.left,right:nav.right},contentW:content.clientWidth,scrollW:content.scrollWidth};
+  });
+  const near=(a,b)=>Math.abs(a-b)<=1;
+  assert.ok(near(box.shell.left,0)&&near(box.shell.top,0)&&near(box.shell.width,box.w)&&near(box.shell.height,box.h),label+' shell '+JSON.stringify(box));
+  assert.ok(near(box.nav.left,0)&&near(box.nav.right,box.w)&&near(box.nav.bottom,box.h),label+' nav '+JSON.stringify(box));
+  assert.ok(near(box.hud.bottom,box.content.top)&&near(box.content.bottom,box.nav.top)&&box.content.height>100,label+' content '+JSON.stringify(box));
+  assert.ok(box.docH<=box.h+1&&box.docW<=box.w+1&&box.docY===0&&box.scrollW<=box.contentW+1,label+' outer/inner overflow '+JSON.stringify(box));
+  return box;
+}
 async function tab(page,view){
   await page.locator('#nav-'+view).click();
   assert.equal(await page.locator('#nav-'+view).getAttribute('aria-current'),'page');
@@ -29,6 +44,7 @@ async function tab(page,view){
     for(let i=0;i<await panels.count();i++)assert.equal(await panels.nth(i).isVisible(),other===view,view+' -> '+other);
   }
   await overflow(page,view);
+  await appShell(page,view);
 }
 async function state(page){
   return page.evaluate(()=>{
@@ -54,6 +70,12 @@ async function main(){
       await overflow(page,width+' initial');
       if(width!==1280){
         assert.ok(await page.locator('.rt-mobile-nav').isVisible());
+        const initial=await appShell(page,width+' initial');
+        const scrolled=await page.evaluate(()=>{const c=document.getElementById('gameContent');c.scrollTop=c.scrollHeight;return c.scrollTop;});
+        assert.ok(scrolled>0,'market scrolls internally');
+        const after=await appShell(page,width+' scrolled');
+        assert.deepEqual(after.hud,initial.hud);assert.deepEqual(after.nav,initial.nav);
+        await page.evaluate(()=>{document.getElementById('gameContent').scrollTop=0;});
         const nav=await page.locator('.rt-mobile-nav').boundingBox();
         assert.ok(nav.y+nav.height<=844+1&&nav.y>=0);
         for(const view of views){
@@ -71,6 +93,7 @@ async function main(){
         await page.locator('#tradeQty').fill('1');
         assert.equal(await page.locator('.rt-product-detail:visible').count(),1);
         await overflow(page,width+' product');
+        await appShell(page,width+' product');
         await page.screenshot({path:path.join(output,width+'-detail.png'),fullPage:false});
         if(width===390){
           const before=await state(page);
@@ -98,12 +121,34 @@ async function main(){
           await page.locator('#exportBtn').click();
           assert.ok((await downloaded).suggestedFilename().endsWith('.json'));
           await overflow(page,'390 settings');
+          await appShell(page,'390 settings');
+          await tab(page,'market');
+          // Short visible viewport (not a real on-screen keyboard).
+          await page.setViewportSize({width:390,height:480});
+          await appShell(page,'390x480');
+          await page.locator('#mobile-product-rice').click();
+          await appShell(page,'390x480 detail');
+          await page.locator('#tradeQty').fill('1');
+          await page.locator('.rt-product-selected .rt-buy').scrollIntoViewIfNeeded();
+          await appShell(page,'390x480 trade control');
+          await page.screenshot({path:path.join(output,'390-short.png'),fullPage:false});
+          await page.setViewportSize({width:390,height:844});
+          await appShell(page,'390 restored height');
+          await page.locator('#marketBack').click();
+          // Return from an item near the bottom of the market list.
+          const item=page.locator('.rt-mobile-product:visible').last();
+          await item.scrollIntoViewIfNeeded();
+          const prior=await page.locator('#gameContent').evaluate(e=>e.scrollTop);
+          await item.click();
+          await page.locator('#marketBack').click();
+          assert.ok(Math.abs((await page.locator('#gameContent').evaluate(e=>e.scrollTop))-prior)<=2,'return scroll position');
         }else{
           await page.locator('#marketBack').click();
           assert.equal(await page.locator('.rt-mobile-product:visible').count(),12);
         }
       }else{
         assert.equal(await page.locator('.rt-mobile-nav').isVisible(),false);
+        assert.equal(await page.locator('#gameContent').evaluate(e=>getComputedStyle(e).display),'contents');
         assert.equal(await page.locator('.rt-product-detail:visible').count(),12);
         assert.ok(await page.locator('[data-mobile-panel="cargo"]').isVisible());
         assert.ok(await page.locator('[data-mobile-panel="move"]').isVisible());
@@ -113,6 +158,18 @@ async function main(){
       console.log('MOBILE_BROWSER '+JSON.stringify({width,status:'pass'}));
       await context.close();
     }
+    // The host can provide a smaller iframe viewport; the game must fill
+    // that viewport rather than the parent page or a device-sized wrapper.
+    const host=await browser.newPage({viewport:{width:1000,height:800}});
+    await host.setContent('<iframe title="mobile preview" style="border:0;width:390px;height:640px" src="'+url+'"></iframe>');
+    await host.frameLocator('iframe').locator('#marketList .rt-product-card').first().waitFor();
+    const frame=host.frames().find(f=>f.url().startsWith(url));
+    if(!frame)throw Error('preview frame unavailable');
+    await frame.locator('#marketList .rt-product-card').first().waitFor();
+    await appShell(frame,'embedded 390x640');
+    await host.screenshot({path:path.join(output,'embedded-preview.png')});
+    await host.close();
+    console.log('MOBILE_SHELL embedded 390x640 pass');
   }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

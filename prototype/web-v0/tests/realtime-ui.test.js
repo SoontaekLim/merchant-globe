@@ -411,3 +411,14 @@ test('모바일 패널과 개발 도구는 기존 DOM ID를 중복하지 않고 
   assert.ok(css.includes('safe-area-inset-bottom'));
   assert.ok(css.includes('min-height: 44px'));
 });
+
+test('앱 셸은 HUD·스크롤 콘텐츠·메뉴를 분리하고 전체 화면 높이를 사용한다', () => {
+  assert.ok(html.includes('id="gameHud"'));
+  assert.ok(html.includes('id="gameContent"'));
+  assert.ok(html.includes('viewport-fit=cover'));
+  const css=fs.readFileSync(path.join(root,'realtime.css'),'utf8');
+  assert.ok(css.includes('height: 100dvh'));
+  assert.ok(css.includes('grid-template-rows: auto minmax(0,1fr) auto'));
+  const page=launchApp();
+  assert.equal(page.elements.get('mobileAssets').textContent,page.elements.get('assets').textContent);
+});

@@ -25,6 +25,8 @@
   let mobileView = 'market';
   let selectedProductId = null;
   let selectedMarketCity = null;
+  let marketListScroll = 0;
+  let mobileToastTimer = null;
   let session = null;
   let selectedIntelCity = 'busan';
   let plannedCityId = null;
@@ -47,15 +49,18 @@
       if (name === view) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     }
-    if (scroll && isMobile()) window.scrollTo(0, 0);
+    if (scroll && isMobile()) el('gameContent').scrollTop = 0;
   }
 
   function selectProduct(productId) {
+    const mobile = isMobile();
+    const content = el('gameContent');
+    if (mobile && productId && !selectedProductId) marketListScroll = content.scrollTop;
     selectedProductId = productId;
     selectedMarketCity = productId ? session.game.cityId : null;
     renderMarket();
-    if (isMobile()) {
-      window.scrollTo(0, 0);
+    if (mobile) {
+      content.scrollTop = productId ? 0 : marketListScroll;
       if (productId) el('marketBack').focus({ preventScroll: true });
     }
   }
@@ -64,6 +69,19 @@
     const node = el('toast');
     node.textContent = text;
     node.className = 'toast show' + (error ? ' error' : '');
+    if (typeof window.clearTimeout === 'function' && mobileToastTimer !== null) {
+      window.clearTimeout(mobileToastTimer);
+      mobileToastTimer = null;
+    }
+    // Mobile feedback must not cover the last trade controls indefinitely.
+    // Persistent restore/recovery errors remain in the HUD and save status.
+    if (isMobile() && typeof window.setTimeout === 'function') {
+      mobileToastTimer = window.setTimeout(() => {
+        node.className = 'toast';
+        node.textContent = '';
+        mobileToastTimer = null;
+      }, error ? 9000 : 5000);
+    }
   }
 
   function store(silent = true) {
@@ -92,7 +110,8 @@
     catchingUp = false;
     selectedProductId = null;
     selectedMarketCity = null;
-    selectView('market', false);
+    marketListScroll = 0;
+    selectView('market', true);
     selectedIntelCity = 'busan';
     plannedCityId = null;
     quantityMode = 'preset_5';
@@ -139,6 +158,7 @@
     el('cityDetail').textContent = transit ? '운송 중 · 현지 거래 불가' : place.country;
     el('cash').textContent = money(game.cash);
     el('assets').textContent = money(game.totalAssets());
+    el('mobileAssets').textContent = el('assets').textContent;
     el('mobileCargoCount').textContent = game.cargoUsed() + ' / ' + game.capacity;
     el('gameShell').dataset.recovery = String(catchingUp);
     el('gameShell').dataset.transit = String(Boolean(transit));
@@ -764,7 +784,10 @@
   el('marketBack').addEventListener('click', () => {
     const previous = selectedProductId;
     selectProduct(null);
-    if (isMobile() && previous) el('mobile-product-' + previous)?.focus({ preventScroll: true });
+    if (isMobile() && previous) {
+      const button = el('mobile-product-' + previous);
+      if (button) button.focus({ preventScroll: true });
+    }
   });
   selectView('market', false);
 
