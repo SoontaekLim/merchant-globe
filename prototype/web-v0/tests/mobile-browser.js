@@ -161,13 +161,47 @@ async function main(){
     // The host can provide a smaller iframe viewport; the game must fill
     // that viewport rather than the parent page or a device-sized wrapper.
     const host=await browser.newPage({viewport:{width:1000,height:800}});
-    await host.setContent('<iframe title="mobile preview" style="border:0;width:390px;height:640px" src="'+url+'"></iframe>');
+    const hostErrors=[];
+    host.on('pageerror',e=>hostErrors.push(e.message));
+    host.on('dialog',async dialog=>{hostErrors.push('Unexpected native dialog: '+dialog.type());await dialog.dismiss();});
+    // Native window.confirm is suppressed without allow-modals.
+    await host.setContent('<iframe sandbox="allow-scripts allow-same-origin" title="mobile preview" style="border:0;width:390px;height:640px" src="'+url+'"></iframe>');
     await host.frameLocator('iframe').locator('#marketList .rt-product-card').first().waitFor();
     const frame=host.frames().find(f=>f.url().startsWith(url));
     if(!frame)throw Error('preview frame unavailable');
     await frame.locator('#marketList .rt-product-card').first().waitFor();
     await appShell(frame,'embedded 390x640');
     await host.screenshot({path:path.join(output,'embedded-preview.png')});
+    await frame.locator('#mobile-product-rice').click();
+    await frame.locator('#tradeQty').fill('1');
+    await frame.locator('.rt-product-selected .rt-buy').click();
+    const beforeReset=await state(frame);
+    assert.equal(beforeReset.qty,1);
+    await tab(frame,'more');
+    await frame.locator('.rt-settings-panel summary').click();
+    await frame.locator('#newGameBtn').click();
+    assert.ok(await frame.locator('#resetDialog').isVisible());
+    await host.screenshot({path:path.join(output,'embedded-reset.png')});
+    await frame.locator('#resetCancelBtn').click();
+    assert.equal((await state(frame)).qty,1);
+    await frame.locator('#newGameBtn').click();
+    await frame.locator('#resetConfirmBtn').click();
+    const reset=await state(frame);
+    assert.equal(reset.day,1);assert.equal(reset.city,'seoul');assert.equal(reset.cash,10000);assert.equal(reset.qty,0);
+    assert.equal(reset.transit,null);
+    assert.equal(await frame.locator('#resetDialog').isVisible(),false);
+    assert.equal(await frame.locator('#gameShell').getAttribute('data-mobile-view'),'market');
+    await frame.goto(url);
+    await frame.locator('#marketList .rt-product-card').first().waitFor();
+    assert.equal((await state(frame)).cash,10000);
+    await tab(frame,'more');
+    await frame.locator('.rt-settings-panel summary').click();
+    await frame.locator('#deleteSaveBtn').click();
+    assert.ok(await frame.locator('#resetDialog').isVisible());
+    await frame.locator('#resetConfirmBtn').click();
+    assert.equal((await state(frame)).cash,10000);
+    assert.deepEqual(hostErrors,[]);
+    console.log('MOBILE_RESET sandbox without allow-modals pass');
     await host.close();
     console.log('MOBILE_SHELL embedded 390x640 pass');
   }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

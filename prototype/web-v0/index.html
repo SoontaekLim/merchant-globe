@@ -230,6 +230,17 @@
     <button id="nav-more" data-view="more" type="button"><span aria-hidden="true">☰</span>더보기</button>
   </nav>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="resetDialog" class="rt-reset-dialog" aria-labelledby="resetTitle" aria-describedby="resetDescription">
+    <h2 id="resetTitle">새 게임 시작</h2>
+    <p id="resetDescription">현재 실시간 게임 진행을 덮어쓰고 새로 시작합니다.</p>
+    <p class="rt-reset-summary">서울 · Day 1 · ₩10,000 · 빈 화물칸 (20칸)</p>
+    <p class="muted">이전 경제 및 30일 클래식 저장은 유지됩니다. 이 작업은 되돌릴 수 없습니다.</p>
+    <p id="resetError" class="rt-reset-error" role="alert" hidden></p>
+    <div class="rt-reset-actions">
+      <button id="resetCancelBtn" class="secondary-button" type="button" autofocus>취소</button>
+      <button id="resetConfirmBtn" class="secondary-button rt-reset-confirm" type="button">새로 시작</button>
+    </div>
+  </dialog>
 </div>
 <script src="game-core.js"></script>
 <script src="trade-ux.js"></script>

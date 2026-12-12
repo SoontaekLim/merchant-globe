@@ -55,6 +55,7 @@ function launchApp(setup, initialStorage = []) {
   const downloads = [];
   let tick;
   let now = 100000;
+  let failWrites = false;
   function element() {
     const listeners = {};
     const selectors = new Map();
@@ -63,7 +64,8 @@ function launchApp(setup, initialStorage = []) {
       setAttribute(name,value) { this.attributes[name]=value; },
       removeAttribute(name) { delete this.attributes[name]; },
       addEventListener(type, listener) { listeners[type] = listener; },
-      dispatch(type) { listeners[type](); },
+      dispatch(type) { listeners[type]({preventDefault(){}}); },
+      open: false, showModal() { this.open = true; }, close() { this.open = false; },
       append(...nodes) { this.children.push(...nodes); },
       appendChild(node) { this.children.push(node); return node; },
       replaceChildren(...nodes) { this.children = nodes; },
@@ -103,11 +105,12 @@ function launchApp(setup, initialStorage = []) {
     setTimeout(callback) { callback(); },
     localStorage: {
       getItem: (key) => storage.get(key),
-      setItem: (key, value) => storage.set(key, value)
+      setItem: (key, value) => { if (failWrites) throw Error('test storage blocked'); storage.set(key, value); }
     }
   });
   return {
     setTime: (value) => { now = value; },
+    failWrites: (value) => { failWrites = value; },
     tick, downloads, elements, storage,
     saved: () => JSON.parse(storage.get('merchant-globe.realtime.save.v0.9.1'))
   };
@@ -421,4 +424,67 @@ test('앱 셸은 HUD·스크롤 콘텐츠·메뉴를 분리하고 전체 화면 
   assert.ok(css.includes('grid-template-rows: auto minmax(0,1fr) auto'));
   const page=launchApp();
   assert.equal(page.elements.get('mobileAssets').textContent,page.elements.get('assets').textContent);
+});
+
+test('새 게임·저장 초기화는 브라우저 confirm 없이 명시적 확인 및 취소를 지원한다', () => {
+  const legacy='merchant-globe.realtime.save.v1', classic='merchant-globe.mvp.save.v1';
+  const page=launchApp(undefined,[[legacy,'old-economy'],[classic,'classic-save']]);
+  page.elements.get('tradeQty').value='1';
+  page.elements.get('tradeQty').dispatch('input');
+  page.elements.get('marketList').children[0].querySelector('.rt-buy').dispatch('click');
+  page.elements.get('routeList').children[0].dispatch('click');
+  const before=page.saved();
+  assert.ok(before.actions.length>=2);
+  page.elements.get('newGameBtn').dispatch('click');
+  assert.equal(page.elements.get('resetDialog').open,true);
+  assert.deepEqual(page.saved(),before);
+  page.elements.get('resetCancelBtn').dispatch('click');
+  assert.equal(page.elements.get('resetDialog').open,false);
+  assert.deepEqual(page.saved(),before);
+  page.elements.get('newGameBtn').dispatch('click');
+  page.elements.get('resetDialog').dispatch('cancel');
+  assert.deepEqual(page.saved(),before);
+  page.elements.get('newGameBtn').dispatch('click');
+  page.setTime(102000);
+  page.elements.get('resetConfirmBtn').dispatch('click');
+  const after=page.saved();
+  assert.equal(after.actions.length,0);
+  assert.equal(after.seed,102000);
+  assert.equal(page.elements.get('cash').textContent,'₩10,000');
+  assert.equal(page.elements.get('mobileCargoCount').textContent,'0 / 20');
+  assert.equal(page.elements.get('gameShell').dataset.transit,'false');
+  assert.equal(page.elements.get('gameShell').dataset.mobileView,'market');
+  assert.equal(page.elements.get('resetDialog').open,false);
+  const reopened=launchApp(undefined,[...page.storage]);
+  assert.equal(reopened.elements.get('cash').textContent,'₩10,000');
+  for(const key of [legacy,classic])assert.equal(reopened.storage.get(key),page.storage.get(key));
+  page.elements.get('deleteSaveBtn').dispatch('click');
+  assert.equal(page.elements.get('resetTitle').textContent,'저장 초기화');
+  page.setTime(103000);
+  page.elements.get('resetConfirmBtn').dispatch('click');
+  assert.equal(page.saved().seed,103000);
+  assert.equal(page.storage.get(legacy),'old-economy');
+  assert.equal(page.storage.get(classic),'classic-save');
+});
+test('새 게임 저장 실패는 기존 세션과 저장을 보존하고 재시도 가능하다', () => {
+  const page=launchApp();
+  page.elements.get('tradeQty').value='1';
+  page.elements.get('tradeQty').dispatch('input');
+  page.elements.get('marketList').children[0].querySelector('.rt-buy').dispatch('click');
+  const before=page.saved(), cash=page.elements.get('cash').textContent;
+  page.elements.get('deleteSaveBtn').dispatch('click');
+  page.failWrites(true);
+  page.elements.get('resetConfirmBtn').dispatch('click');
+  assert.deepEqual(page.saved(),before);
+  assert.equal(page.elements.get('cash').textContent,cash);
+  assert.equal(page.elements.get('mobileCargoCount').textContent,'1 / 20');
+  assert.equal(page.elements.get('resetDialog').open,true);
+  assert.equal(page.elements.get('resetError').hidden,false);
+  assert.match(page.elements.get('resetError').textContent,/기존 진행은 유지/);
+  page.failWrites(false);
+  page.setTime(104000);
+  page.elements.get('resetConfirmBtn').dispatch('click');
+  assert.equal(page.saved().seed,104000);
+  assert.equal(page.elements.get('resetDialog').open,false);
+  assert.equal(page.elements.get('mobileCargoCount').textContent,'0 / 20');
 });
