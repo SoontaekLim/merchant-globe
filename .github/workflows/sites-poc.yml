@@ -1,0 +1,30 @@
+name: Sites PoC static compatibility
+
+on:
+  pull_request:
+    paths:
+      - 'prototype/sites-poc/**'
+      - 'prototype/web-v0/**'
+      - '.github/workflows/sites-poc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate static package and browser-global engine parity
+        run: node prototype/sites-poc/test.js
+      - name: Upload private preview input
+        uses: actions/upload-artifact@v4
+        with:
+          name: merchant-globe-sites-v0.9.1
+          path: prototype/sites-poc/dist/
+          if-no-files-found: error
