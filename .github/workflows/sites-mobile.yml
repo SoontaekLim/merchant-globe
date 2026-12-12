@@ -1,0 +1,44 @@
+name: Sites mobile preview package
+
+on:
+  pull_request:
+    paths:
+      - 'prototype/sites-mobile/**'
+      - '.github/workflows/sites-mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout frozen mobile UI revision
+        uses: actions/checkout@v4
+        with:
+          ref: bda49f9a2ed7b7be8c353d53ff20a3683709dff5
+          path: .sites-mobile
+          persist-credentials: false
+      - name: Checkout original economy revision
+        uses: actions/checkout@v4
+        with:
+          ref: 5baee0df362f58baed7a415bf7043d11eb2ce68b
+          path: .sites-baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Package mobile UI and compare original economy
+        env:
+          SITES_MOBILE_ROOT: ${{ github.workspace }}/.sites-mobile/prototype/web-v0
+          SITES_BASELINE_ROOT: ${{ github.workspace }}/.sites-baseline/prototype/web-v0
+        run: node prototype/sites-mobile/test.js
+      - name: Upload private mobile preview input
+        uses: actions/upload-artifact@v4
+        with:
+          name: merchant-globe-sites-mobile-ui-1
+          path: prototype/sites-mobile/dist/
+          if-no-files-found: error
