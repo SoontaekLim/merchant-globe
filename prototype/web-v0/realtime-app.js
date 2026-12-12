@@ -21,6 +21,10 @@
   const escapeText = (input) => String(input).replace(/[&<>"']/g, (char) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
+  const MOBILE_VIEWS = ['market', 'cargo', 'move', 'contracts', 'more'];
+  let mobileView = 'market';
+  let selectedProductId = null;
+  let selectedMarketCity = null;
   let session = null;
   let selectedIntelCity = 'busan';
   let plannedCityId = null;
@@ -29,6 +33,32 @@
   let catchingUp = false;
   const CATCH_UP_TICKS = 250;
   const cargoQty = Object.create(null);
+
+  function isMobile() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 720px)').matches;
+  }
+
+  function selectView(view, scroll = true) {
+    if (!MOBILE_VIEWS.includes(view)) return;
+    mobileView = view;
+    el('gameShell').dataset.mobileView = view;
+    for (const name of MOBILE_VIEWS) {
+      const button = el('nav-' + name);
+      if (name === view) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    if (scroll && isMobile()) window.scrollTo(0, 0);
+  }
+
+  function selectProduct(productId) {
+    selectedProductId = productId;
+    selectedMarketCity = productId ? session.game.cityId : null;
+    renderMarket();
+    if (isMobile()) {
+      window.scrollTo(0, 0);
+      if (productId) el('marketBack').focus({ preventScroll: true });
+    }
+  }
 
   function notify(text, error = false) {
     const node = el('toast');
@@ -60,6 +90,9 @@
       GameClass: Game, seed: now, startedAtMs: now, msPerDay: speed
     });
     catchingUp = false;
+    selectedProductId = null;
+    selectedMarketCity = null;
+    selectView('market', false);
     selectedIntelCity = 'busan';
     plannedCityId = null;
     quantityMode = 'preset_5';
@@ -106,6 +139,9 @@
     el('cityDetail').textContent = transit ? '운송 중 · 현지 거래 불가' : place.country;
     el('cash').textContent = money(game.cash);
     el('assets').textContent = money(game.totalAssets());
+    el('mobileCargoCount').textContent = game.cargoUsed() + ' / ' + game.capacity;
+    el('gameShell').dataset.recovery = String(catchingUp);
+    el('gameShell').dataset.transit = String(Boolean(transit));
     el('clockState').textContent = catchingUp ? '오프라인 시장 복구 중'
       : transit ? '운송 중 — 경제는 계속 진행됩니다' : '거래하지 않아도 경제는 흐릅니다';
     el('clockDescription').textContent = catchingUp
@@ -127,7 +163,7 @@
       ? '오프라인 경과를 분할 복원하고 있습니다. 현금·화물·시장 정보를 모두 복구한 뒤 거래가 열립니다.'
       : transit
         ? '운송 중에는 시장 거래·업그레이드가 잠깁니다. 귀환 전에도 시세는 변동합니다.'
-        : '경제 갱신은 매매나 도시 이동 없이 계속 진행됩니다. 재접속 시 오프라인 시간도 반영됩니다.';
+        : '자동 시장 갱신 · 오프라인 진행 반영';
   }
 
   function act(type, data) {
@@ -226,6 +262,9 @@
 
   function renderMarket() {
     const game = session.game;
+    if (session.transit || catchingUp || selectedMarketCity !== game.cityId) selectedProductId = null;
+    el('gameShell').dataset.productSelected = String(Boolean(selectedProductId));
+    el('marketBack').hidden = !selectedProductId;
     el('marketCity').textContent = CITIES[game.cityId].name;
     el('marketSummary').textContent = CITIES[game.cityId].summary;
     renderRouteBudget();
@@ -281,9 +320,14 @@
           : '이동비 부족 ' + money(-result);
       };
       const card = document.createElement('article');
-      card.className = 'rt-product-card';
+      card.className = 'rt-product-card' + (selectedProductId === product.id ? ' rt-product-selected' : '');
       card.innerHTML =
-        '<div class="rt-product-head"><div><strong>' + escapeText(product.name) + '</strong>' +
+        '<button class="rt-mobile-product rt-mobile-only" type="button" id="mobile-product-' + product.id +
+        '" aria-expanded="' + String(selectedProductId === product.id) + '">' +
+        '<span class="rt-mobile-product-name"><strong>' + escapeText(product.name) + '</strong><small>보유 ' + item.qty + '개</small></span>' +
+        '<span class="rt-mobile-product-price"><strong>' + money(info.price) + '</strong><small class="' + trendClass + '">' +
+        (trendChange == null ? '전일 기록 없음' : pct(trendChange)) + '</small></span><span aria-hidden="true">›</span></button>' +
+        '<div class="rt-product-detail"><div class="rt-product-head"><div><strong>' + escapeText(product.name) + '</strong>' +
         '<small>화물 ' + (product.cargoSize || 1) + '칸 · ' + escapeText(product.traitLabel) + '</small></div>' +
         '<div class="rt-product-price"><strong>' + money(info.price) + '</strong><small class="' +
         (deviation >= 0 ? 'positive' : 'negative') + '">기준가 대비 ' + pct(deviation) + '</small></div></div>' +
@@ -317,8 +361,9 @@
           '선택 판매 불가 · 보유량 ' + item.qty + '개') +
         '</p><p class="rt-quote">' +
         (all ? '전량 판매 후 ' + money(game.cash + all.revenue) +
-          ' · ' + goBalance(game.cash + all.revenue) : '판매할 재고 없음') + '</p>';
+          ' · ' + goBalance(game.cash + all.revenue) : '판매할 재고 없음') + '</p></div>';
 
+      card.querySelector('.rt-mobile-product').addEventListener('click', () => selectProduct(product.id));
       const buy = card.querySelector('.rt-buy');
       const buyMax = card.querySelector('.rt-max');
       const sell = card.querySelector('.rt-sell');
@@ -605,6 +650,7 @@
           if (session.transit || catchingUp) return;
           const select = el('compareProduct');
           select.value = event.productId;
+          selectView('more', false);
           renderRemoteComparison();
           if (typeof select.focus === 'function') select.focus();
         });
@@ -713,6 +759,14 @@
       notify('내보내기 오류: ' + error.message, true);
     }
   }
+
+  for (const view of MOBILE_VIEWS) el('nav-' + view).addEventListener('click', () => selectView(view));
+  el('marketBack').addEventListener('click', () => {
+    const previous = selectedProductId;
+    selectProduct(null);
+    if (isMobile() && previous) el('mobile-product-' + previous)?.focus({ preventScroll: true });
+  });
+  selectView('market', false);
 
   for (const product of PRODUCTS) {
     const option = document.createElement('option');
