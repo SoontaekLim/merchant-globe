@@ -11,6 +11,7 @@ const DIAGNOSTIC_POLICIES = Object.freeze([...POLICIES,
   'cargo_first','intel_first','logistics_first','cargo_delayed','intel_delayed',
   'logistics_delayed','logistics_payback','mixed_first','baseline_no_ginseng','intel_no_ginseng']);
 const ADAPTIVE_POLICIES=Object.freeze(['cargo_adaptive','adaptive_mixed']);
+const PAYBACK_POLICIES=Object.freeze(['cargo_payback_90','cargo_payback_180']);
 // Research options are independent of investment policy and never used by the UI.
 const TRADE_MODES=Object.freeze(['profit_day','return_day','freshness_cautious']);
 const RESERVE = 6000;
@@ -47,6 +48,20 @@ function investment(game,policy,context={}) {
   const delayed=policy.endsWith('_delayed')||policy==='mixed_first';
   const reserve=delayed?18000:RESERVE;
   const affordable=key=>table[key]&&table[key][1]!==null&&game.cash-table[key][1]>=reserve+cheapest;
+  if(PAYBACK_POLICIES.includes(policy)){
+    if(investment(game,'cargo_adaptive',context)!=='upgradeCargo') return null;
+    const history=(context.paybackHistory||[]).filter(t=>t.level===levels.cargo).slice(-8);
+    if(history.length<5)return null;
+    const days=sum(history.map(t=>t.days));
+    if(!(days>0))return null;
+    // Conservative projection, not a measured marginal return: include idle/exploration
+    // decisions, retain negative differences, discount the estimate by half.
+    const expected=Math.max(0,Math.min(
+      sum(history.map(t=>t.gainPerDay*t.days))/days*.5,
+      sum(history.map(t=>t.net))/days));
+    const horizon=policy==='cargo_payback_90'?90:180;
+    return expected*horizon>=table.cargo[1]?'upgradeCargo':null;
+  }
   if(ADAPTIVE_POLICIES.includes(policy)){
     // Only completed trades and routes, no future prices or knowledge of the experiment end.
     const recent=(context.tradeHistory||[]).slice(-8);
@@ -124,6 +139,17 @@ function opportunities(game,remainingDays,excludeGinseng=false,mode='profit_day'
     a.destinationId.localeCompare(b.destinationId)||a.productId.localeCompare(b.productId)||a.qty-b.qty);
 }
 
+// Compare public/local quotes under the same present market, with upgrade
+// cost removed from hypothetical cash. No writes or simulated future markets.
+function cargoMarginalQuote(game,mode='profit_day'){
+  const cost=game.cargoUpgradeCost();
+  if(game.cash<cost)return {current:0,expanded:0,gainPerDay:0,affordable:false};
+  const hypothetical=Object.create(game);
+  Object.defineProperties(hypothetical,{capacity:{value:game.capacity+5},cash:{value:game.cash-cost}});
+  const daily=g=>Math.max(0,...opportunities(g,Infinity,false,mode).map(c=>c.estimate/c.days));
+  const current=daily(game),expanded=daily(hypothetical);
+  return {current,expanded,gainPerDay:expanded-current,affordable:true};
+}
 function explore(game,remainingDays,visits) {
   return cityIds.filter(id=>id!==game.cityId).map(id=>{
     const route=game.routeInfo(game.cityId,id);
@@ -138,14 +164,14 @@ function explore(game,remainingDays,visits) {
 function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass=GameV091,tradeMode='profit_day',cargoCap=Infinity,collectDiversity=false,excludeGinseng=false}={}) {
   options({seed,days,runs:1});
   if(!TRADE_MODES.includes(tradeMode)||!(cargoCap===Infinity||Number.isSafeInteger(cargoCap)&&cargoCap>=0))throw Error('invalid research options');
-  if (![...DIAGNOSTIC_POLICIES,...ADAPTIVE_POLICIES].includes(policy)) throw Error('unknown policy');
+  if (![...DIAGNOSTIC_POLICIES,...ADAPTIVE_POLICIES,...PAYBACK_POLICIES].includes(policy)) throw Error('unknown policy');
   const session=new RealtimeSession({GameClass,seed,startedAtMs:START,msPerDay:SPEED});
   const game=session.game;
   const end=START+days*SPEED;
   const result={seed,days,policy,trades:0,lossTrades:0,explorationTrips:0,explorationCost:0,idleDays:0,
     productNet:{},tradeRoutes:{},routePairs:{},investments:[],estimateError:[],informationAges:[],
     periodicAssets:[],routeSavings:0,visits:{seoul:1},cargoFill:[],tradeLimits:{cash:0,cargo:0,stock:0,input:0}};
-  const routeHistory=[],tradeHistory=[];
+  const routeHistory=[],tradeHistory=[],paybackHistory=[];
   const diversity=collectDiversity?{decisions:0,observedDecisions:{},opportunityDecisions:{},opportunityRoutes:{},selectedProducts:{},selectedRoutes:{},profitableProducts:{},realizedByProduct:{},alternativeDecisions:0,nonGinsengAlternativeDecisions:0,ginsengSelected:0,ginsengWithNonGinsengAlternative:0}:null;
   let nextSample=7;
   const sample=()=>{
@@ -171,11 +197,15 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
     const remaining=(end-session.nowMs)/SPEED;
     // At most one upgrade per decision. Preserve operating capital and allow
     // repeated investment later; all policies share the same reserve rule.
-    const action=investment(game,policy,{remaining,routeHistory,tradeHistory});
+    const action=investment(game,policy,{remaining,routeHistory,tradeHistory,paybackHistory});
     if(action&&!(action==='upgradeCargo'&&game.cargoUpgradeLevel>=cargoCap)){
       const upgrade=session.perform(action,{},session.nowMs);
       result.investments.push({type:action,day:game.day,cost:upgrade.cost});
     }
+    const startDecision=session.nowMs;
+    const quote=PAYBACK_POLICIES.includes(policy)?cargoMarginalQuote(game,tradeMode):null;
+    const quoteLevel=game.cargoUpgradeLevel;
+    let decisionNet=0;
     const candidates=opportunities(game,remaining,(excludeGinseng||policy.endsWith('_no_ginseng')),tradeMode);
     const best=candidates[0];
     if(diversity){
@@ -203,6 +233,7 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
       const sale=session.perform('sell',{productId:best.productId,qty:best.qty},session.nowMs);
       tradeHistory.push(tradeObservation);
       const net=sale.profit-trip.cost;
+      decisionNet=net;
       result.trades++;
       if(net<0) result.lossTrades++;
       bump(result.productNet,best.productId,net);
@@ -222,15 +253,17 @@ function simulate({seed='realtime-balance-0',days=60,policy='baseline',GameClass
         const trip=travel(destination.id);
         result.explorationTrips++;
         result.explorationCost+=trip.cost;
+        decisionNet=-trip.cost;
       }else{
         session.advanceTo(session.nowMs+SPEED);
         result.idleDays++;
       }
     }
+    if(quote)paybackHistory.push({level:quoteLevel,days:(session.nowMs-startDecision)/SPEED,net:decisionNet,...quote});
     sample();
   }
   const totals=session.performanceTotals();
-  return {...result,...(diversity?{diversity}:{}),finalDay:game.day,finalCash:game.cash,finalAssets:game.totalAssets(),
+  return {...result,...(diversity?{diversity}:{}),...(PAYBACK_POLICIES.includes(policy)?{paybackHistory}:{}),finalDay:game.day,finalCash:game.cash,finalAssets:game.totalAssets(),
     cargoUsed:game.cargoUsed(),cargoLevel:game.cargoUpgradeLevel,intelLevel:game.intelLevel,
     transportLevel:game.transportUpgradeLevel,...totals};
 }
@@ -286,7 +319,7 @@ function summarize(rows) {
 function runBatch(raw={},policies=POLICIES,GameClass=GameV091){
   const cfg=options(raw),results={},summaries={};
   if(!Array.isArray(policies)||!policies.includes('baseline')||new Set(policies).size!==policies.length||
-    policies.some(p=>![...DIAGNOSTIC_POLICIES,...ADAPTIVE_POLICIES].includes(p))) throw Error('invalid policy set');
+    policies.some(p=>![...DIAGNOSTIC_POLICIES,...ADAPTIVE_POLICIES,...PAYBACK_POLICIES].includes(p))) throw Error('invalid policy set');
   for(const policy of policies){
     results[policy]=Array.from({length:cfg.runs},(_,i)=>simulate({seed:cfg.seed+'-'+i,days:cfg.days,policy,GameClass}));
     summaries[policy]=summarize(results[policy]);
@@ -331,4 +364,4 @@ function main(argv){
   }
 }
 if(require.main===module) main(process.argv.slice(2));
-module.exports={POLICIES,DIAGNOSTIC_POLICIES,ADAPTIVE_POLICIES,TRADE_MODES,simulate,opportunities,investment,summarize,runBatch,quantile};
+module.exports={POLICIES,DIAGNOSTIC_POLICIES,ADAPTIVE_POLICIES,PAYBACK_POLICIES,TRADE_MODES,simulate,opportunities,cargoMarginalQuote,investment,summarize,runBatch,quantile};
