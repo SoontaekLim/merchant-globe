@@ -72,6 +72,7 @@ jobs:
       - name: Upload realtime balance report
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 30
           name: realtime-balance-report
           path: prototype/web-v0/reports/realtime-balance-ci.json
 
@@ -83,6 +84,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 30
           name: realtime-diagnostics
           path: prototype/web-v0/reports/realtime-diagnostics.json
           if-no-files-found: error
@@ -115,6 +117,7 @@ jobs:
       - name: Upload candidate report
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 30
           name: realtime-holdout-${{ matrix.days }}
           path: prototype/web-v0/reports/realtime-holdout-${{ matrix.days }}.json
           if-no-files-found: error
@@ -138,6 +141,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 30
           name: economy-stress
           path: prototype/web-v0/reports/economy-stress.json
           if-no-files-found: error
@@ -146,6 +150,7 @@ jobs:
       - name: Upload adaptive report
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 30
           name: economy-adaptive
           path: prototype/web-v0/reports/economy-adaptive.json
           if-no-files-found: error
@@ -172,6 +177,7 @@ jobs:
       - name: Upload diversity report
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 30
           name: economy-diversity-${{ matrix.days }}
           path: prototype/web-v0/reports/economy-diversity-${{ matrix.days }}.json
           if-no-files-found: error
@@ -198,6 +204,7 @@ jobs:
       - name: Upload payback report
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 30
           name: economy-payback-${{ matrix.days }}
           path: prototype/web-v0/reports/economy-payback-${{ matrix.days }}.json
           if-no-files-found: error
