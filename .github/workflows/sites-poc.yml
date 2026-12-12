@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - 'prototype/sites-poc/**'
-      - 'prototype/web-v0/**'
       - '.github/workflows/sites-poc.yml'
   workflow_dispatch:
 
@@ -17,10 +16,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout frozen economic baseline separately
+        uses: actions/checkout@v4
+        with:
+          ref: 5baee0df362f58baed7a415bf7043d11eb2ce68b
+          path: .sites-baseline
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - name: Validate static package and browser-global engine parity
+        env:
+          SITES_BASELINE_ROOT: ${{ github.workspace }}/.sites-baseline/prototype/web-v0
         run: node prototype/sites-poc/test.js
       - name: Upload private preview input
         uses: actions/upload-artifact@v4

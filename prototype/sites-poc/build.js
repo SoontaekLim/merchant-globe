@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const root=path.resolve(__dirname,'..','..','prototype','web-v0');
+const root=process.env.SITES_BASELINE_ROOT?path.resolve(process.env.SITES_BASELINE_ROOT):path.resolve(__dirname,'..','..','prototype','web-v0');
 const out=path.resolve(__dirname,'dist');
 const baseline="5baee0df362f58baed7a415bf7043d11eb2ce68b";
 const files=[
@@ -87,4 +87,4 @@ function build(){
   return manifest;
 }
 if(require.main===module)build();
-module.exports={build,out,files};
+module.exports={build,out,files,root};
