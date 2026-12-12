@@ -175,3 +175,29 @@ jobs:
           name: economy-diversity-${{ matrix.days }}
           path: prototype/web-v0/reports/economy-diversity-${{ matrix.days }}.json
           if-no-files-found: error
+
+  economy-payback:
+    name: Cargo payback (${{ matrix.days }} days)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        days: [60, 365]
+    defaults:
+      run:
+        working-directory: prototype/web-v0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compare cargo payback and incremental stage policies
+        run: npm run simulate:payback -- --runs 100 --days ${{ matrix.days }} --output reports/economy-payback-${{ matrix.days }}.json
+      - name: Upload payback report
+        uses: actions/upload-artifact@v4
+        with:
+          name: economy-payback-${{ matrix.days }}
+          path: prototype/web-v0/reports/economy-payback-${{ matrix.days }}.json
+          if-no-files-found: error
