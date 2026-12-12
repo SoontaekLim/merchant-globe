@@ -59,7 +59,9 @@ function launchApp(setup, initialStorage = []) {
     const listeners = {};
     const selectors = new Map();
     return {
-      style: {}, value: '', disabled: false, children: [],
+      style: {}, dataset: {}, attributes: {}, value: '', disabled: false, children: [],
+      setAttribute(name,value) { this.attributes[name]=value; },
+      removeAttribute(name) { delete this.attributes[name]; },
       addEventListener(type, listener) { listeners[type] = listener; },
       dispatch(type) { listeners[type](); },
       append(...nodes) { this.children.push(...nodes); },
@@ -356,3 +358,56 @@ test('이전 경제 저장을 덮어쓰지 않고 신규 경제 저장 슬롯만
 });
 
 console.log('\nAll Merchant Globe realtime UI contract tests passed.');
+
+test('모바일 메뉴와 상품 선택은 실제 경제 저장을 바꾸지 않고 선택 상태를 유지한다', () => {
+  const page=launchApp(), before=page.saved();
+  const shell=page.elements.get('gameShell');
+  assert.equal(shell.dataset.mobileView,'market');
+  assert.equal(page.elements.get('nav-market').attributes['aria-current'],'page');
+  for(const view of ['cargo','move','contracts','more','market']){
+    page.elements.get('nav-'+view).dispatch('click');
+    assert.equal(shell.dataset.mobileView,view);
+    assert.equal(page.elements.get('nav-'+view).attributes['aria-current'],'page');
+  }
+  assert.equal(page.elements.get('nav-more').attributes['aria-current'],undefined);
+  const first=page.elements.get('marketList').children[0];
+  assert.ok(first.innerHTML.includes('rt-mobile-product'));
+  first.querySelector('.rt-mobile-product').dispatch('click');
+  assert.equal(shell.dataset.productSelected,'true');
+  assert.equal(page.elements.get('marketBack').hidden,false);
+  assert.ok(page.elements.get('marketList').children[0].className.includes('rt-product-selected'));
+  page.elements.get('tradeQty').value='1';
+  page.elements.get('tradeQty').dispatch('input');
+  assert.equal(shell.dataset.productSelected,'true');
+  page.elements.get('marketBack').dispatch('click');
+  assert.equal(shell.dataset.productSelected,'false');
+  assert.deepEqual(page.saved(),before);
+});
+test('모바일 상품 상세의 기존 거래 버튼과 운송 잠금이 같은 세션을 사용한다', () => {
+  const page=launchApp(), shell=page.elements.get('gameShell');
+  page.elements.get('marketList').children[0].querySelector('.rt-mobile-product').dispatch('click');
+  page.elements.get('tradeQty').value='1';
+  page.elements.get('tradeQty').dispatch('input');
+  page.elements.get('marketList').children[0].querySelector('.rt-buy').dispatch('click');
+  assert.ok(page.saved().actions.some(a=>a.type==='buy'&&a.qty===1));
+  assert.equal(page.elements.get('mobileCargoCount').textContent,'1 / 20');
+  page.elements.get('nav-move').dispatch('click');
+  page.elements.get('routeList').children[0].dispatch('click');
+  assert.equal(shell.dataset.productSelected,'false');
+  assert.equal(shell.dataset.transit,'true');
+  assert.ok(page.elements.get('marketList').innerHTML.includes('운송 중'));
+  assert.ok(page.saved().actions.some(a=>a.type==='startTravel'));
+});
+test('모바일 패널과 개발 도구는 기존 DOM ID를 중복하지 않고 별도 화면으로 구성된다', () => {
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids.length,new Set(ids).size);
+  for(const view of ['market','cargo','move','contracts','more']){
+    assert.ok(html.includes('id="nav-'+view+'"'));
+    assert.ok(html.includes('data-mobile-panel="'+view+'"'));
+  }
+  const settings=html.slice(html.indexOf('class="panel rt-settings-panel"'));
+  for(const id of ['speedSelect','exportBtn','saveBtn','deleteSaveBtn'])assert.ok(settings.includes('id="'+id+'"'));
+  const css=fs.readFileSync(path.join(root,'realtime.css'),'utf8');
+  assert.ok(css.includes('safe-area-inset-bottom'));
+  assert.ok(css.includes('min-height: 44px'));
+});

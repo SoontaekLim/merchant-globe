@@ -9,21 +9,13 @@
   <link rel="stylesheet" href="realtime.css" />
 </head>
 <body>
-<div class="app-shell rt-app">
+<div class="app-shell rt-app" id="gameShell" data-mobile-view="market" data-product-selected="false">
   <header class="topbar rt-topbar">
     <div>
-      <p class="eyebrow">MERCHANT GLOBE · REAL-TIME PROTOTYPE 0.9.1</p>
+      <p class="eyebrow rt-prototype-label">MERCHANT GLOBE · 0.9.1</p>
       <h1>Merchant Globe</h1>
-      <p class="muted">시장과 운송이 거래와 무관하게 진행되는 지속형 무역 시뮬레이션</p>
     </div>
-    <div class="rt-top-actions">
-      <a href="classic.html" class="rt-outline-link">30일 밸런스 테스트</a>
-      <span id="saveStatus" class="muted">저장 없음</span>
-      <button id="exportBtn" class="secondary-button" type="button">기록 JSON</button>
-      <button id="saveBtn" class="secondary-button" type="button">저장</button>
-      <button id="newGameBtn" class="secondary-button" type="button">새 게임</button>
-      <button id="deleteSaveBtn" class="secondary-button" type="button">저장 삭제</button>
-    </div>
+    <span id="saveStatus" class="muted rt-save-status" role="status">저장 없음</span>
   </header>
 
   <main>
@@ -31,23 +23,16 @@
       <article class="stat-card"><span>위치</span><strong id="currentCity">서울</strong><small id="cityDetail">대한민국</small></article>
       <article class="stat-card"><span>경제 날짜</span><strong id="day">Day 1 · 무제한</strong><small id="nextTick">다음 갱신까지 —</small></article>
       <article class="stat-card"><span>현금</span><strong id="cash">₩10,000</strong><small>거래 가능한 자금</small></article>
-      <article class="stat-card accent"><span>총 자산</span><strong id="assets">₩10,000</strong><small>화물은 현재 표시 도시 시세 평가</small></article>
+      <article class="stat-card accent rt-assets-status"><span>총 자산</span><strong id="assets">₩10,000</strong><small>화물은 현재 표시 도시 시세 평가</small></article>
+      <article class="stat-card rt-mobile-only rt-mobile-cargo-status"><span>화물칸</span><strong id="mobileCargoCount">0 / 20</strong></article>
     </section>
 
     <section class="rt-clock-panel" aria-label="실시간 경제 시계 및 운송 상태">
       <div class="rt-clock-info">
         <div>
-          <p class="section-label">LIVE WORLD CLOCK</p>
+          <p class="section-label rt-prototype-label">LIVE WORLD CLOCK</p>
           <h2 id="clockState">경제 진행 중</h2>
           <p id="clockDescription" class="muted">거래하지 않아도 시장이 자동으로 바뀝니다.</p>
-        </div>
-        <div class="rt-new-speed">
-          <label for="speedSelect">현재 게임 시간 속도</label>
-          <select id="speedSelect">
-            <option value="60000">현실 1분 = 게임 1일</option>
-            <option value="10000">테스트 가속 · 10초/일</option>
-          </select>
-          <small>선택 즉시 적용 · 진행 중인 거래와 운송 유지</small>
         </div>
       </div>
       <div id="transitPanel" class="rt-transit-panel" hidden>
@@ -60,7 +45,8 @@
     </section>
 
     <div class="rt-main-grid">
-      <section class="panel rt-market-panel">
+      <section class="panel rt-market-panel" data-mobile-panel="market">
+        <button id="marketBack" class="secondary-button rt-mobile-only rt-market-back" type="button" hidden>← 상품 목록</button>
         <div class="panel-heading rt-market-heading">
           <div>
             <p class="section-label">LOCAL MARKET</p>
@@ -78,6 +64,7 @@
             </div>
           </div>
         </div>
+        <details class="rt-help-disclosure rt-market-budget"><summary>거래 설정 · 이동비 확보</summary>
         <div class="rt-budget-planner">
           <label for="routeBudgetCity">이동 예정 도시
             <select id="routeBudgetCity"></select>
@@ -85,8 +72,8 @@
           <span id="routeBudgetSummary" class="rt-budget-summary"></span>
           <label class="rt-check"><input id="keepTravelCost" type="checkbox" checked />최대 매입 시 이동비 확보</label>
         </div>
-        <p class="rt-helper">예정 도시는 예산 계산용입니다. 실제 운송은 오른쪽 항로 버튼에서 시작합니다.</p>
-        <p class="rt-helper">최근 현지 시세는 직접 머무르며 관측한 기록입니다. 전일 데이터가 없으면 변동률을 표시하지 않으며, 미래 가격을 보장하지 않습니다.</p>
+        <p class="rt-helper">예정 도시는 예산 계산용입니다. 실제 출발은 이동 화면에서 합니다.</p>
+        </details>
         <div class="rt-sort-bar">
           <label for="marketSort">상품 보기
             <select id="marketSort">
@@ -95,13 +82,13 @@
               <option value="day-drop">전일 하락폭 큰 순</option>
             </select>
           </label>
-          <small id="marketSortHelp">직접 관측한 시세만 비교합니다. 저가권은 매입 추천이나 미래 가격 예측이 아닙니다.</small>
+          <details class="rt-help-disclosure"><summary>시세 기준 안내</summary><small id="marketSortHelp">직접 관측한 시세만 비교합니다.</small></details>
         </div>
         <div id="marketList" class="rt-market-list"></div>
       </section>
 
       <aside class="rt-side-stack">
-        <section class="panel rt-growth-panel" aria-label="상인 성장 투자">
+        <section class="panel rt-growth-panel" data-mobile-panel="more" aria-label="상인 성장 투자">
           <p class="section-label">MERCHANT GROWTH</p>
           <h2>상인 성장 · 재투자</h2>
           <p id="growthContext" class="rt-helper muted"></p>
@@ -124,9 +111,9 @@
             <p id="growthTransportBudget" class="rt-quote"></p>
             <div class="rt-growth-action"><button id="upgradeTransportBtn" class="secondary-button" type="button">투자</button></div>
           </div>
-          <p class="rt-helper muted">투자비는 즉시 지출됩니다. 예정 항로비 차감 후 잔액은 참고값이며, 남은 상품 매입 자금도 고려하세요. 물류 회수 횟수는 현재 항로·사건 조건이 동일하다는 가정입니다.</p>
+          <details class="rt-help-disclosure"><summary>투자 안내</summary><p class="rt-helper muted">투자비는 즉시 지출됩니다. 예정 항로비 차감 후 잔액과 물류 회수 횟수는 현재 조건 기준 참고값입니다.</p></details>
         </section>
-        <section class="panel">
+        <section class="panel" data-mobile-panel="cargo">
           <div class="panel-heading compact">
             <div><p class="section-label">CARGO</p><h2>화물칸 · 직접 판매</h2></div>
             <strong id="cargoCount">0 / 20</strong>
@@ -136,14 +123,14 @@
 
         </section>
 
-        <section class="panel">
+        <section class="panel" data-mobile-panel="move">
           <p class="section-label">ROUTES</p>
           <h2>다음 도시로 운송</h2>
           <p class="muted rt-helper">출발하면 현재 운송비가 즉시 차감되고, 표시된 시간 후 도착합니다.</p>
           <div id="routeList" class="route-list"></div>
         </section>
 
-        <section class="panel">
+        <section class="panel" data-mobile-panel="more">
           <div class="panel-heading compact">
             <div><p class="section-label">INTELLIGENCE</p><h2>원격 시세 정보</h2></div>
           </div>
@@ -173,8 +160,7 @@
               <strong>현지 시장 동향</strong>
               <div id="compareLocalEvents"></div>
             </div>
-            <p class="rt-helper muted">관측 시세에 판매 스프레드·예상 신선도를 반영한 참고값입니다. 도착 시 시세와 대량 판매 충격은 알 수 없습니다. 선택 상품에 전체 편도 운송비를 차감하며 이익을 보장하지 않습니다.</p>
-            <p class="rt-helper muted">시장 사건은 정보망의 공개 수준에 맞춰 표시합니다. 종료 예정일과 도착일은 참고 정보이며 사건의 실제 가격 효과나 이익을 예측하지 않습니다.</p>
+            <details class="rt-help-disclosure"><summary>추정 손익 계산 안내</summary><p class="rt-helper muted">관측 시세·판매 스프레드·예상 신선도와 전체 편도 운송비를 반영한 참고값입니다. 도착 시 시세와 대량 판매 충격은 예측할 수 없습니다. 공개 사건 종료 예정일도 수익을 보장하지 않습니다.</p></details>
             <div id="remoteCompareList" class="rt-compare-list"></div>
           </section>
         </section>
@@ -182,12 +168,12 @@
     </div>
 
     <div class="bottom-grid">
-      <section class="panel">
+      <section class="panel" data-mobile-panel="more">
         <p class="section-label">PUBLIC EVENTS</p>
         <h2>시장 동향</h2>
         <div id="eventList" class="event-list"></div>
       </section>
-      <section class="panel">
+      <section class="panel" data-mobile-panel="more">
         <p class="section-label">TRADE JOURNAL</p>
         <h2>최근 행동 · 누적 성과</h2>
         <div id="performance" class="rt-performance"></div>
@@ -206,8 +192,38 @@
         </section>
         <div id="tradeLog" class="trade-log"></div>
       </section>
+      <section class="panel rt-settings-panel" data-mobile-panel="more">
+        <h2>설정</h2>
+        <details class="rt-help-disclosure"><summary>게임 및 개발 도구</summary>
+        <div class="rt-new-speed">
+          <label for="speedSelect">현재 게임 시간 속도</label>
+          <select id="speedSelect">
+            <option value="60000">현실 1분 = 게임 1일</option>
+            <option value="10000">테스트 가속 · 10초/일</option>
+          </select>
+          <small>선택 즉시 적용 · 진행 중인 거래와 운송 유지</small>
+        </div>
+    <div class="rt-top-actions">
+      <a href="classic.html" class="rt-outline-link">30일 밸런스 테스트</a>
+      <button id="exportBtn" class="secondary-button" type="button">기록 JSON</button>
+      <button id="saveBtn" class="secondary-button" type="button">저장</button>
+      <button id="newGameBtn" class="secondary-button" type="button">새 게임</button>
+      <button id="deleteSaveBtn" class="secondary-button" type="button">저장 삭제</button>
+    </div>
+        </details>
+      </section>
+      <section class="panel rt-mobile-only" data-mobile-panel="contracts">
+        <h2>무역 의뢰</h2><p class="muted">의뢰 시스템 준비 중입니다.</p>
+      </section>
     </div>
   </main>
+  <nav class="rt-mobile-nav" aria-label="게임 메뉴">
+    <button id="nav-market" data-view="market" aria-current="page" type="button"><span aria-hidden="true">▤</span>시장</button>
+    <button id="nav-cargo" data-view="cargo" type="button"><span aria-hidden="true">▣</span>화물</button>
+    <button id="nav-move" data-view="move" type="button"><span aria-hidden="true">➤</span>이동</button>
+    <button id="nav-contracts" data-view="contracts" type="button"><span aria-hidden="true">▧</span>의뢰</button>
+    <button id="nav-more" data-view="more" type="button"><span aria-hidden="true">☰</span>더보기</button>
+  </nav>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 <script src="game-core.js"></script>

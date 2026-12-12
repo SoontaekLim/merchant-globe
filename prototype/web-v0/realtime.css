@@ -166,3 +166,76 @@
 .rt-growth-card > p:not(.rt-quote) { font-size: .76rem; overflow-wrap: anywhere; }
 .rt-growth-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: .75rem; }
 .rt-growth-action button { min-height: 36px; font-size: .75rem; }
+
+/* Mobile-first navigation and progressive disclosure. Existing desktop
+   cards/quotes and economic actions remain the same. Theme is provisional. */
+.rt-app .rt-mobile-only, .rt-mobile-nav { display: none; }
+.rt-app [hidden] { display: none !important; }
+.rt-product-detail { display: grid; gap: 7px; min-width: 0; }
+.rt-help-disclosure { min-width: 0; margin: 6px 0; color: var(--muted); font-size: .79rem; }
+.rt-help-disclosure > summary { cursor: pointer; min-height: 44px; padding: 11px 0; font-weight: 650; color: var(--text); }
+.rt-help-disclosure > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-settings-panel .rt-top-actions { justify-content: flex-start; margin-top: 12px; }
+.rt-settings-panel .rt-new-speed { max-width: 360px; }
+.rt-save-status { text-align: right; overflow-wrap: anywhere; max-width: 45%; }
+@media (max-width: 720px) {
+  body { min-width: 0; }
+  .rt-app { width: calc(100% - 24px); padding: 12px 0 calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .rt-app .rt-topbar { align-items: center; flex-wrap: nowrap; gap: 10px; margin-bottom: 10px; }
+  .rt-app .topbar h1 { font-size: 1.3rem; }
+  .rt-app .rt-prototype-label, .rt-app .section-label { display: none; }
+  .rt-app .status-grid { gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .rt-app .stat-card { padding: 8px 10px; min-width: 0; border-radius: 10px; gap: 1px; }
+  .rt-app .stat-card strong { font-size: 1rem; overflow-wrap: anywhere; }
+  .rt-app .stat-card small { font-size: .72rem; }
+  .rt-app .rt-assets-status { display: none; }
+  .rt-app[data-mobile-view="more"] .rt-assets-status { display: grid; }
+  .rt-app .rt-mobile-cargo-status { display: grid; }
+  .rt-app .rt-clock-panel { margin-top: 8px; padding: 8px 10px; border-radius: 10px; }
+  .rt-app .rt-clock-info { display: none; }
+  .rt-app[data-recovery="true"] .rt-clock-info { display: flex; }
+  .rt-app .rt-live-notice { font-size: .75rem; }
+  .rt-app .rt-main-grid, .rt-app .rt-side-stack, .rt-app .bottom-grid { display: contents; }
+  .rt-app [data-mobile-panel] { display: none; }
+  .rt-app[data-mobile-view="market"] [data-mobile-panel="market"],
+  .rt-app[data-mobile-view="cargo"] [data-mobile-panel="cargo"],
+  .rt-app[data-mobile-view="move"] [data-mobile-panel="move"],
+  .rt-app[data-mobile-view="contracts"] [data-mobile-panel="contracts"],
+  .rt-app[data-mobile-view="more"] [data-mobile-panel="more"] { display: block; margin-top: 10px; min-width: 0; }
+  .rt-app .panel { padding: 12px; border-radius: 13px; }
+  .rt-app .panel h2 { font-size: 1.05rem; }
+  .rt-app .rt-market-heading { margin-bottom: 5px; gap: 8px; }
+  .rt-app #marketSummary { display: none; }
+  .rt-app .rt-quantity-control, .rt-app .rt-market-budget { display: none; }
+  .rt-app[data-product-selected="true"] .rt-quantity-control { display: flex; }
+  .rt-app[data-product-selected="true"] .rt-market-budget { display: block; }
+  .rt-app[data-product-selected="true"] .rt-market-back { display: inline-flex; align-items: center; margin-bottom: 8px; }
+  .rt-app .rt-sort-bar { margin: 6px 0 10px; padding: 4px 8px; }
+  .rt-app .rt-sort-bar .rt-help-disclosure { margin: 0; }
+  .rt-app[data-product-selected="true"] .rt-sort-bar { display: none; }
+  .rt-app .rt-market-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .rt-app .rt-product-card { padding: 0; border-radius: 10px; gap: 0; }
+  .rt-app .rt-mobile-product { display: flex; align-items: center; gap: 8px; padding: 10px 12px; min-height: 58px; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); border-radius: 10px; }
+  .rt-mobile-product-name { flex: 1; min-width: 0; }
+  .rt-mobile-product-price { text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
+  .rt-mobile-product strong, .rt-mobile-product small { display: block; overflow-wrap: anywhere; }
+  .rt-mobile-product small { font-size: .73rem; color: var(--muted); }
+  .rt-mobile-product small.positive { color: var(--positive); }
+  .rt-mobile-product small.negative { color: var(--danger); }
+  .rt-app .rt-product-detail { display: none; }
+  .rt-app[data-product-selected="true"] .rt-product-card:not(.rt-product-selected) { display: none; }
+  .rt-app[data-product-selected="true"] .rt-product-selected .rt-mobile-product { display: none; }
+  .rt-app[data-product-selected="true"] .rt-product-selected .rt-product-detail { display: grid; padding: 12px; }
+  .rt-app button, .rt-app input:not([type="checkbox"]), .rt-app select, .rt-app .rt-outline-link { min-height: 44px; max-width: 100%; }
+  .rt-app input:not([type="checkbox"]), .rt-app select { font-size: 16px; }
+  .rt-app .rt-check { min-height: 44px; }
+  .rt-app .rt-quote, .rt-app .rt-helper { font-size: .8rem; }
+  .rt-app .rt-metrics span, .rt-app .rt-metrics strong { font-size: .76rem; }
+  .rt-app .rt-budget-planner select, .rt-app .rt-new-speed select { min-width: 0; max-width: 100%; }
+  .rt-app .rt-growth-card { margin: 7px 0; }
+  .rt-mobile-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom,0px)); background: var(--panel); border-top: 1px solid var(--border); }
+  .rt-mobile-nav button { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 4px 2px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: .74rem; min-width: 0; min-height: 48px; }
+  .rt-mobile-nav button span { font-size: 1.12rem; line-height: 1.15; }
+  .rt-mobile-nav button[aria-current="page"] { color: var(--accent); background: var(--panel-2); font-weight: 750; }
+  .rt-app .toast { position: fixed; z-index: 21; left: 12px; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom,0px)); margin: 0; max-width: none; }
+}
