@@ -427,7 +427,7 @@ test('앱 셸은 HUD·스크롤 콘텐츠·메뉴를 분리하고 전체 화면 
 });
 
 test('새 게임·저장 초기화는 브라우저 confirm 없이 명시적 확인 및 취소를 지원한다', () => {
-  const legacy='merchant-globe.realtime.save.v1', classic='merchant-globe.save.v1';
+  const legacy='merchant-globe.realtime.save.v1', classic='merchant-globe.mvp.save.v1';
   const page=launchApp(undefined,[[legacy,'old-economy'],[classic,'classic-save']]);
   page.elements.get('tradeQty').value='1';
   page.elements.get('tradeQty').dispatch('input');
