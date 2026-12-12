@@ -2,13 +2,13 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <title>Merchant Globe 0.9.1 — 실시간 무역</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="realtime.css" />
 </head>
-<body>
+<body class="rt-page">
 <div class="app-shell rt-app" id="gameShell" data-mobile-view="market" data-product-selected="false">
   <header class="topbar rt-topbar">
     <div>
@@ -18,7 +18,8 @@
     <span id="saveStatus" class="muted rt-save-status" role="status">저장 없음</span>
   </header>
 
-  <main>
+  <main class="rt-main">
+    <div class="rt-hud" id="gameHud">
     <section class="status-grid" aria-label="실시간 게임 상태">
       <article class="stat-card"><span>위치</span><strong id="currentCity">서울</strong><small id="cityDetail">대한민국</small></article>
       <article class="stat-card"><span>경제 날짜</span><strong id="day">Day 1 · 무제한</strong><small id="nextTick">다음 갱신까지 —</small></article>
@@ -44,6 +45,8 @@
       <div id="liveNotice" class="rt-live-notice">실시간 진행 · 브라우저를 닫은 동안의 경과도 재접속 시 반영</div>
     </section>
 
+    </div>
+    <div id="gameContent" class="rt-content" role="region" aria-label="게임 콘텐츠" tabindex="0">
     <div class="rt-main-grid">
       <section class="panel rt-market-panel" data-mobile-panel="market">
         <button id="marketBack" class="secondary-button rt-mobile-only rt-market-back" type="button" hidden>← 상품 목록</button>
@@ -176,6 +179,7 @@
       <section class="panel" data-mobile-panel="more">
         <p class="section-label">TRADE JOURNAL</p>
         <h2>최근 행동 · 누적 성과</h2>
+        <p class="rt-mobile-only rt-mobile-assets">총 자산 <strong id="mobileAssets">₩10,000</strong> <small>화물 시세 평가 포함</small></p>
         <div id="performance" class="rt-performance"></div>
         <section class="rt-history-section" aria-label="일간 및 주간 거래 손익">
           <div class="rt-history-heading">
@@ -215,6 +219,7 @@
       <section class="panel rt-mobile-only" data-mobile-panel="contracts">
         <h2>무역 의뢰</h2><p class="muted">의뢰 시스템 준비 중입니다.</p>
       </section>
+    </div>
     </div>
   </main>
   <nav class="rt-mobile-nav" aria-label="게임 메뉴">
