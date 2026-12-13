@@ -4,7 +4,20 @@
 
 Merchant Globe는 실제 세계의 도시와 지리를 기반으로 하는 무역·경제 시뮬레이션 게임입니다. 현실 경제를 그대로 복제하기보다 게임성을 위해 재해석한 시장에서 작은 개인 상인부터 글로벌 무역회사까지 성장하는 것을 목표로 합니다.
 
-## 현재 단계
+## Foundation F1
+
+정식 웹 클라이언트는 `apps/web`에서 별도로 개발합니다. F1 빌드에서는 v0.9.1 기준 도시와 상품 구성을 확인할 수 있습니다. 플레이 가능한 v0.9.1은 `prototype/web-v0`에서 실행합니다.
+
+Node.js 22.12 이상(22.x)과 npm을 사용합니다. 저장소 루트에서 다음 명령을 실행하면 Vite가 로컬 접속 주소를 표시합니다.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+루트 검증 명령은 `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run build`입니다. 기준 데이터 재생과 Chromium 검증 방법은 [F1 개발 및 검증 보고서](docs/FOUNDATION_F1.md)를 참고하세요.
+
+## 프로토타입 개발 단계
 
 현재는 **경제 기반 v0.9.1 검증 완료, Phase 2 무역 의뢰 독립 엔진 개발 단계**입니다. 경제 기준선은 `5baee0d`(PR #28, CI #129/#130 성공)입니다. 가격·거래·성장·저장 규칙은 유지하며 후속 콘텐츠를 연결합니다.
 
@@ -22,12 +35,16 @@ Merchant Globe는 실제 세계의 도시와 지리를 기반으로 하는 무�
 
 ```text
 merchant-globe/
-├── README.md
+├── apps/web/             # 독립 React 게임 클라이언트
+├── packages/
+│   ├── game-core/        # 플랫폼 독립 TypeScript 패키지
+│   └── game-content/     # 도시·상품 콘텐츠
+├── tests/parity/         # v0.9.1 비교 기준과 재생 도구
 └── prototype/
-    └── web-v0/      # 현재 실행 가능한 MVP 프로토타입
+    └── web-v0/           # 플레이 가능한 MVP 프로토타입
 ```
 
-본 개발이 시작되면 필요에 따라 `apps/`, `packages/`, `server/`를 추가합니다. 프로토타입 코드를 제품 코드로 억지로 승격시키지 않고, 검증된 경제 규칙과 테스트만 본 구현으로 옮기는 것을 원칙으로 합니다.
+F2부터 고정된 비교 기준을 사용해 검증된 경제 규칙과 테스트를 새 게임 코어로 옮깁니다.
 
 ## MVP 원칙
 

@@ -208,3 +208,26 @@ jobs:
           name: economy-payback-${{ matrix.days }}
           path: prototype/web-v0/reports/economy-payback-${{ matrix.days }}.json
           if-no-files-found: error
+
+  foundation:
+    name: Foundation workspace checks
+    runs-on: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.runner == 'local' && '["self-hosted","merchant-globe"]') || (github.event_name == 'workflow_dispatch' && inputs.runner == 'linux' && '["ubuntu-24.04"]') || '["windows-latest"]') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Golden traces read the original economy sources by commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - if: runner.os == 'Windows'
+        run: npx --no-install playwright install --only-shell chromium
+      - if: runner.os == 'Linux'
+        run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
