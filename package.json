@@ -1,0 +1,28 @@
+{
+  "name": "merchant-globe",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "workspaces": [
+    "apps/web",
+    "packages/game-core",
+    "packages/game-content"
+  ],
+  "scripts": {
+    "dev": "npm run build:packages && npm run dev --workspace @merchant-globe/web",
+    "build:packages": "tsc -b packages/game-core",
+    "build": "npm run build:packages && npm run build --workspace @merchant-globe/web",
+    "typecheck": "npm run build:packages && npm run typecheck --workspace @merchant-globe/web && tsc -p tests/parity",
+    "test": "npm run build:packages && vitest run",
+    "test:browser": "node --test apps/web/browser.test.mjs",
+    "fixtures:legacy": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/parity/generate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "playwright": "1.66.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

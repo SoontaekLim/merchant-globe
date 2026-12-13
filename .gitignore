@@ -5,6 +5,9 @@ Thumbs.db
 .env.*
 !.env.example
 node_modules/
+apps/web/dist/
+packages/game-content/dist/
+packages/game-core/dist/
 __pycache__/
 *.py[cod]
 .vscode/

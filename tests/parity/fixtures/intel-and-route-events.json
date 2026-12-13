@@ -1,0 +1,2115 @@
+{
+  "fixtureVersion": 1,
+  "baselineCommit": "36c806d70915086de68dbbb1f8e0405191373998",
+  "scenario": {
+    "id": "intel-and-route-events",
+    "session": {
+      "seed": "foundation-events-0",
+      "startedAtMs": 1700000000000,
+      "msPerDay": 60000,
+      "economyVersion": "0.9.1"
+    },
+    "steps": [
+      {
+        "label": "upgrade-intel",
+        "kind": "action",
+        "atMs": 1700000000000,
+        "action": {
+          "type": "upgradeIntel"
+        }
+      },
+      {
+        "label": "depart",
+        "kind": "action",
+        "atMs": 1700000000000,
+        "action": {
+          "type": "startTravel",
+          "destinationId": "busan"
+        }
+      },
+      {
+        "label": "first-market-event",
+        "kind": "advance",
+        "atMs": 1700000360000
+      },
+      {
+        "label": "market-rumor",
+        "kind": "observe",
+        "cityId": "seoul",
+        "productId": "fish",
+        "qty": 2
+      },
+      {
+        "label": "wait-for-events",
+        "kind": "advance",
+        "atMs": 1700000420000
+      },
+      {
+        "label": "stale-intel-and-congestion",
+        "kind": "observe",
+        "cityId": "seoul",
+        "productId": "fish",
+        "qty": 2
+      },
+      {
+        "label": "depart-during-congestion",
+        "kind": "action",
+        "atMs": 1700000420000,
+        "action": {
+          "type": "startTravel",
+          "destinationId": "seoul"
+        }
+      },
+      {
+        "label": "arrive-after-congestion",
+        "kind": "advance",
+        "atMs": 1700000540000
+      },
+      {
+        "label": "checkpoint-save",
+        "kind": "save",
+        "checkpoint": true
+      }
+    ]
+  },
+  "initial": {
+    "nowMs": 1700000000000,
+    "msPerDay": 60000,
+    "nextTickAtMs": 1700000060000,
+    "recoveryTargetMs": null,
+    "transit": null,
+    "day": 1,
+    "cityId": "seoul",
+    "cash": 10000,
+    "cargoUsed": 0,
+    "capacity": 20,
+    "cargoUpgradeLevel": 0,
+    "intelLevel": 0,
+    "transportUpgradeLevel": 0,
+    "cargo": {},
+    "rngState": 806389822,
+    "localPrices": {
+      "rice": 520,
+      "tea": 940,
+      "silk": 1480,
+      "ceramic": 1130,
+      "ginseng": 1470,
+      "timber": 760,
+      "iron": 1140,
+      "spice": 1920,
+      "fish": 510,
+      "paper": 690,
+      "cotton": 1030,
+      "copper": 1370
+    },
+    "ledger": {
+      "realizedProfit": 0,
+      "transportCost": 0,
+      "investmentCost": 0,
+      "netProfit": 0,
+      "recordedDays": 0,
+      "recordedWeeks": 0
+    }
+  },
+  "trace": [
+    {
+      "label": "upgrade-intel",
+      "result": {
+        "ok": true,
+        "value": {
+          "cost": 6000,
+          "level": 1,
+          "info": {
+            "level": 1,
+            "name": "지역 정보망",
+            "coverage": 3,
+            "refreshDays": 3,
+            "cost": 14000
+          }
+        }
+      },
+      "state": {
+        "nowMs": 1700000000000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000060000,
+        "recoveryTargetMs": null,
+        "transit": null,
+        "day": 1,
+        "cityId": "seoul",
+        "cash": 4000,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 806389822,
+        "localPrices": {
+          "rice": 520,
+          "tea": 940,
+          "silk": 1480,
+          "ceramic": 1130,
+          "ginseng": 1470,
+          "timber": 760,
+          "iron": 1140,
+          "spice": 1920,
+          "fish": 510,
+          "paper": 690,
+          "cotton": 1030,
+          "copper": 1370
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 0,
+          "investmentCost": 6000,
+          "netProfit": -6000,
+          "recordedDays": 1,
+          "recordedWeeks": 1
+        }
+      }
+    },
+    {
+      "label": "depart",
+      "result": {
+        "ok": true,
+        "value": {
+          "from": "seoul",
+          "to": "busan",
+          "toName": "부산",
+          "departedAtMs": 1700000000000,
+          "arriveAtMs": 1700000060000,
+          "cost": 380,
+          "days": 1
+        }
+      },
+      "state": {
+        "nowMs": 1700000000000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000060000,
+        "recoveryTargetMs": null,
+        "transit": {
+          "from": "seoul",
+          "to": "busan",
+          "toName": "부산",
+          "departedAtMs": 1700000000000,
+          "arriveAtMs": 1700000060000,
+          "cost": 380,
+          "days": 1
+        },
+        "day": 1,
+        "cityId": "seoul",
+        "cash": 3620,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 806389822,
+        "localPrices": {
+          "rice": 520,
+          "tea": 940,
+          "silk": 1480,
+          "ceramic": 1130,
+          "ginseng": 1470,
+          "timber": 760,
+          "iron": 1140,
+          "spice": 1920,
+          "fish": 510,
+          "paper": 690,
+          "cotton": 1030,
+          "copper": 1370
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 380,
+          "investmentCost": 6000,
+          "netProfit": -6380,
+          "recordedDays": 1,
+          "recordedWeeks": 1
+        }
+      }
+    },
+    {
+      "label": "first-market-event",
+      "result": {
+        "ticks": 6,
+        "arrived": true,
+        "nowMs": 1700000360000
+      },
+      "state": {
+        "nowMs": 1700000360000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000420000,
+        "recoveryTargetMs": null,
+        "transit": null,
+        "day": 7,
+        "cityId": "busan",
+        "cash": 3620,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 1104045077,
+        "localPrices": {
+          "rice": 590,
+          "tea": 960,
+          "silk": 1710,
+          "ceramic": 1330,
+          "ginseng": 1810,
+          "timber": 740,
+          "iron": 1010,
+          "spice": 2050,
+          "fish": 350,
+          "paper": 780,
+          "cotton": 1080,
+          "copper": 1170
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 380,
+          "investmentCost": 6000,
+          "netProfit": -6380,
+          "recordedDays": 1,
+          "recordedWeeks": 1
+        }
+      }
+    },
+    {
+      "label": "market-rumor",
+      "result": {
+        "quote": {
+          "buy": 720,
+          "sell": 680
+        },
+        "intel": {
+          "cityId": "seoul",
+          "live": false,
+          "level": 1,
+          "entries": [
+            {
+              "productId": "rice",
+              "price": 530,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 7,
+              "previousPrice": 520,
+              "age": 0,
+              "trend": "up"
+            },
+            {
+              "productId": "tea",
+              "price": 940,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 940,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "silk",
+              "price": 1480,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1480,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "ceramic",
+              "price": 1130,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1130,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "ginseng",
+              "price": 1690,
+              "stockLabel": "보통",
+              "demandLabel": "매우 높음",
+              "capturedDay": 7,
+              "previousPrice": 1650,
+              "age": 0,
+              "trend": "up"
+            },
+            {
+              "productId": "timber",
+              "price": 760,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 760,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "iron",
+              "price": 1140,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1140,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "spice",
+              "price": 1970,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 7,
+              "previousPrice": 1970,
+              "age": 0,
+              "trend": "same"
+            },
+            {
+              "productId": "fish",
+              "price": 510,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 510,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "paper",
+              "price": 690,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 690,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "cotton",
+              "price": 1030,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1030,
+              "age": 6,
+              "trend": "same"
+            },
+            {
+              "productId": "copper",
+              "price": 1370,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1370,
+              "age": 6,
+              "trend": "same"
+            }
+          ]
+        },
+        "route": {
+          "from": "busan",
+          "to": "seoul",
+          "baseCost": 380,
+          "baseDays": 1,
+          "cost": 480,
+          "days": 2,
+          "costMultiplier": 1.25,
+          "daysDelta": 1,
+          "events": [
+            {
+              "id": "route-7-25705",
+              "type": "route",
+              "kind": "congestion",
+              "routeKey": "busan:seoul",
+              "from": "busan",
+              "to": "seoul",
+              "costMultiplier": 1.25,
+              "daysDelta": 1,
+              "createdDay": 7,
+              "expiresDay": 9,
+              "title": "부산–서울 항로 혼잡",
+              "description": "항만 적체로 운송비가 25% 오르고 이동 시간이 1일 늘어납니다."
+            }
+          ]
+        },
+        "rumors": [
+          {
+            "id": "evt-3-76999",
+            "type": "market",
+            "scenario": "trend",
+            "kind": "demand",
+            "cityId": "seoul",
+            "productId": "ginseng",
+            "demandTargetMultiplier": 1.14,
+            "stockTargetMultiplier": 1,
+            "impact": null,
+            "createdDay": 3,
+            "expiresDay": 7,
+            "title": "서울 인삼 유행",
+            "description": "서울에서 인삼 시장의 수요가 강해지고 있다는 보고가 들어왔습니다.",
+            "precision": "partial"
+          },
+          {
+            "id": "evt-5-51009",
+            "type": "market",
+            "scenario": "shortage",
+            "kind": "shortage",
+            "cityId": "shanghai",
+            "productId": "copper",
+            "demandTargetMultiplier": 1,
+            "stockTargetMultiplier": 0.82,
+            "impact": null,
+            "createdDay": 5,
+            "expiresDay": 7,
+            "title": "상하이 구리 공급 차질",
+            "description": "상하이에서 구리 시장의 공급이 불안정해지고 있다는 보고가 들어왔습니다.",
+            "precision": "partial"
+          }
+        ]
+      },
+      "state": {
+        "nowMs": 1700000360000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000420000,
+        "recoveryTargetMs": null,
+        "transit": null,
+        "day": 7,
+        "cityId": "busan",
+        "cash": 3620,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 1104045077,
+        "localPrices": {
+          "rice": 590,
+          "tea": 960,
+          "silk": 1710,
+          "ceramic": 1330,
+          "ginseng": 1810,
+          "timber": 740,
+          "iron": 1010,
+          "spice": 2050,
+          "fish": 350,
+          "paper": 780,
+          "cotton": 1080,
+          "copper": 1170
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 380,
+          "investmentCost": 6000,
+          "netProfit": -6380,
+          "recordedDays": 1,
+          "recordedWeeks": 1
+        }
+      }
+    },
+    {
+      "label": "wait-for-events",
+      "result": {
+        "ticks": 1,
+        "arrived": false,
+        "nowMs": 1700000420000
+      },
+      "state": {
+        "nowMs": 1700000420000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000480000,
+        "recoveryTargetMs": null,
+        "transit": null,
+        "day": 8,
+        "cityId": "busan",
+        "cash": 3620,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 3462232754,
+        "localPrices": {
+          "rice": 590,
+          "tea": 980,
+          "silk": 1610,
+          "ceramic": 1310,
+          "ginseng": 1790,
+          "timber": 720,
+          "iron": 1010,
+          "spice": 2100,
+          "fish": 360,
+          "paper": 780,
+          "cotton": 1070,
+          "copper": 1210
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 380,
+          "investmentCost": 6000,
+          "netProfit": -6380,
+          "recordedDays": 1,
+          "recordedWeeks": 1
+        }
+      }
+    },
+    {
+      "label": "stale-intel-and-congestion",
+      "result": {
+        "quote": {
+          "buy": 740,
+          "sell": 700
+        },
+        "intel": {
+          "cityId": "seoul",
+          "live": false,
+          "level": 1,
+          "entries": [
+            {
+              "productId": "rice",
+              "price": 530,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 7,
+              "previousPrice": 520,
+              "age": 1,
+              "trend": "up"
+            },
+            {
+              "productId": "tea",
+              "price": 940,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 940,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "silk",
+              "price": 1480,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1480,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "ceramic",
+              "price": 1130,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1130,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "ginseng",
+              "price": 1690,
+              "stockLabel": "보통",
+              "demandLabel": "매우 높음",
+              "capturedDay": 7,
+              "previousPrice": 1650,
+              "age": 1,
+              "trend": "up"
+            },
+            {
+              "productId": "timber",
+              "price": 760,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 760,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "iron",
+              "price": 1140,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1140,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "spice",
+              "price": 1970,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 7,
+              "previousPrice": 1970,
+              "age": 1,
+              "trend": "same"
+            },
+            {
+              "productId": "fish",
+              "price": 510,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 510,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "paper",
+              "price": 690,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 690,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "cotton",
+              "price": 1030,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1030,
+              "age": 7,
+              "trend": "same"
+            },
+            {
+              "productId": "copper",
+              "price": 1370,
+              "stockLabel": "보통",
+              "demandLabel": "보통",
+              "capturedDay": 1,
+              "previousPrice": 1370,
+              "age": 7,
+              "trend": "same"
+            }
+          ]
+        },
+        "route": {
+          "from": "busan",
+          "to": "seoul",
+          "baseCost": 380,
+          "baseDays": 1,
+          "cost": 480,
+          "days": 2,
+          "costMultiplier": 1.25,
+          "daysDelta": 1,
+          "events": [
+            {
+              "id": "route-7-25705",
+              "type": "route",
+              "kind": "congestion",
+              "routeKey": "busan:seoul",
+              "from": "busan",
+              "to": "seoul",
+              "costMultiplier": 1.25,
+              "daysDelta": 1,
+              "createdDay": 7,
+              "expiresDay": 9,
+              "title": "부산–서울 항로 혼잡",
+              "description": "항만 적체로 운송비가 25% 오르고 이동 시간이 1일 늘어납니다."
+            }
+          ]
+        },
+        "rumors": []
+      },
+      "state": {
+        "nowMs": 1700000420000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000480000,
+        "recoveryTargetMs": null,
+        "transit": null,
+        "day": 8,
+        "cityId": "busan",
+        "cash": 3620,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 3462232754,
+        "localPrices": {
+          "rice": 590,
+          "tea": 980,
+          "silk": 1610,
+          "ceramic": 1310,
+          "ginseng": 1790,
+          "timber": 720,
+          "iron": 1010,
+          "spice": 2100,
+          "fish": 360,
+          "paper": 780,
+          "cotton": 1070,
+          "copper": 1210
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 380,
+          "investmentCost": 6000,
+          "netProfit": -6380,
+          "recordedDays": 1,
+          "recordedWeeks": 1
+        }
+      }
+    },
+    {
+      "label": "depart-during-congestion",
+      "result": {
+        "ok": true,
+        "value": {
+          "from": "busan",
+          "to": "seoul",
+          "toName": "서울",
+          "departedAtMs": 1700000420000,
+          "arriveAtMs": 1700000540000,
+          "cost": 480,
+          "days": 2
+        }
+      },
+      "state": {
+        "nowMs": 1700000420000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000480000,
+        "recoveryTargetMs": null,
+        "transit": {
+          "from": "busan",
+          "to": "seoul",
+          "toName": "서울",
+          "departedAtMs": 1700000420000,
+          "arriveAtMs": 1700000540000,
+          "cost": 480,
+          "days": 2
+        },
+        "day": 8,
+        "cityId": "busan",
+        "cash": 3140,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 3462232754,
+        "localPrices": {
+          "rice": 590,
+          "tea": 980,
+          "silk": 1610,
+          "ceramic": 1310,
+          "ginseng": 1790,
+          "timber": 720,
+          "iron": 1010,
+          "spice": 2100,
+          "fish": 360,
+          "paper": 780,
+          "cotton": 1070,
+          "copper": 1210
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 860,
+          "investmentCost": 6000,
+          "netProfit": -6860,
+          "recordedDays": 2,
+          "recordedWeeks": 2
+        }
+      }
+    },
+    {
+      "label": "arrive-after-congestion",
+      "result": {
+        "ticks": 2,
+        "arrived": true,
+        "nowMs": 1700000540000
+      },
+      "state": {
+        "nowMs": 1700000540000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000600000,
+        "recoveryTargetMs": null,
+        "transit": null,
+        "day": 10,
+        "cityId": "seoul",
+        "cash": 3140,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 1860961525,
+        "localPrices": {
+          "rice": 510,
+          "tea": 960,
+          "silk": 1460,
+          "ceramic": 1070,
+          "ginseng": 1700,
+          "timber": 740,
+          "iron": 1180,
+          "spice": 2090,
+          "fish": 540,
+          "paper": 670,
+          "cotton": 1080,
+          "copper": 1320
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 860,
+          "investmentCost": 6000,
+          "netProfit": -6860,
+          "recordedDays": 2,
+          "recordedWeeks": 2
+        }
+      }
+    },
+    {
+      "label": "checkpoint-save",
+      "result": {
+        "schemaVersion": 1,
+        "economyVersion": "0.9.1",
+        "mode": "realtime",
+        "seed": "foundation-events-0",
+        "startedAtMs": 1700000000000,
+        "observedAtMs": 1700000540000,
+        "msPerDay": 60000,
+        "activeMsPerDay": 60000,
+        "archivedActionCount": 3,
+        "checkpoint": {
+          "atMs": 1700000540000,
+          "archivedActions": 3,
+          "msPerDay": 60000,
+          "clockEpochMs": 1700000000000,
+          "clockEpochDay": 1,
+          "tickRoundingMs": 0,
+          "transitRoundingMs": 0,
+          "transit": null,
+          "economy": {
+            "format": 1,
+            "rngState": 1860961525,
+            "day": 10,
+            "maxDay": 9007199254740991,
+            "cityId": "seoul",
+            "cash": 3140,
+            "capacity": 20,
+            "cargoUpgradeLevel": 0,
+            "transportUpgradeLevel": 0,
+            "intelLevel": 1,
+            "intelSnapshots": {
+              "seoul": {
+                "rice": {
+                  "productId": "rice",
+                  "price": 510,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 510
+                },
+                "tea": {
+                  "productId": "tea",
+                  "price": 960,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 940
+                },
+                "silk": {
+                  "productId": "silk",
+                  "price": 1460,
+                  "stockLabel": "보통",
+                  "demandLabel": "낮음",
+                  "capturedDay": 10,
+                  "previousPrice": 1480
+                },
+                "ceramic": {
+                  "productId": "ceramic",
+                  "price": 1070,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 1130
+                },
+                "ginseng": {
+                  "productId": "ginseng",
+                  "price": 1700,
+                  "stockLabel": "보통",
+                  "demandLabel": "높음",
+                  "capturedDay": 10,
+                  "previousPrice": 1700
+                },
+                "timber": {
+                  "productId": "timber",
+                  "price": 740,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 760
+                },
+                "iron": {
+                  "productId": "iron",
+                  "price": 1180,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 1140
+                },
+                "spice": {
+                  "productId": "spice",
+                  "price": 2090,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 2090
+                },
+                "fish": {
+                  "productId": "fish",
+                  "price": 540,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 510
+                },
+                "paper": {
+                  "productId": "paper",
+                  "price": 670,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 690
+                },
+                "cotton": {
+                  "productId": "cotton",
+                  "price": 1080,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 1030
+                },
+                "copper": {
+                  "productId": "copper",
+                  "price": 1320,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 1370
+                }
+              },
+              "busan": {
+                "fish": {
+                  "productId": "fish",
+                  "price": 360,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 370
+                },
+                "silk": {
+                  "productId": "silk",
+                  "price": 1610,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 1720
+                },
+                "spice": {
+                  "productId": "spice",
+                  "price": 2100,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 1890
+                },
+                "rice": {
+                  "productId": "rice",
+                  "price": 590,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 560
+                },
+                "tea": {
+                  "productId": "tea",
+                  "price": 980,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 920
+                },
+                "ceramic": {
+                  "productId": "ceramic",
+                  "price": 1310,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 1310
+                },
+                "ginseng": {
+                  "productId": "ginseng",
+                  "price": 1790,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 1760
+                },
+                "timber": {
+                  "productId": "timber",
+                  "price": 720,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 680
+                },
+                "iron": {
+                  "productId": "iron",
+                  "price": 1010,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 1050
+                },
+                "paper": {
+                  "productId": "paper",
+                  "price": 780,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 820
+                },
+                "cotton": {
+                  "productId": "cotton",
+                  "price": 1070,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 1080
+                },
+                "copper": {
+                  "productId": "copper",
+                  "price": 1210,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 8,
+                  "previousPrice": 1180
+                }
+              },
+              "fukuoka": {
+                "fish": {
+                  "productId": "fish",
+                  "price": 400,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 430
+                },
+                "ginseng": {
+                  "productId": "ginseng",
+                  "price": 2310,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 2350
+                },
+                "tea": {
+                  "productId": "tea",
+                  "price": 770,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 790
+                }
+              },
+              "osaka": {
+                "ceramic": {
+                  "productId": "ceramic",
+                  "price": 1030,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 960
+                },
+                "ginseng": {
+                  "productId": "ginseng",
+                  "price": 2290,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 2300
+                },
+                "copper": {
+                  "productId": "copper",
+                  "price": 1000,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 1010
+                }
+              },
+              "shanghai": {
+                "tea": {
+                  "productId": "tea",
+                  "price": 580,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 570
+                },
+                "ceramic": {
+                  "productId": "ceramic",
+                  "price": 930,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 940
+                },
+                "cotton": {
+                  "productId": "cotton",
+                  "price": 740,
+                  "stockLabel": "보통",
+                  "demandLabel": "보통",
+                  "capturedDay": 10,
+                  "previousPrice": 750
+                }
+              }
+            },
+            "inventory": {
+              "rice": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "tea": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "silk": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "ceramic": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "ginseng": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "timber": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "iron": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "spice": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "fish": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "paper": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "cotton": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              },
+              "copper": {
+                "qty": 0,
+                "avgCost": 0,
+                "freshness": 1
+              }
+            },
+            "market": {
+              "seoul": {
+                "rice": 510,
+                "tea": 940,
+                "silk": 1520,
+                "ceramic": 1110,
+                "ginseng": 1610,
+                "timber": 730,
+                "iron": 1170,
+                "spice": 2070,
+                "fish": 540,
+                "paper": 660,
+                "cotton": 1030,
+                "copper": 1320
+              },
+              "busan": {
+                "rice": 580,
+                "tea": 950,
+                "silk": 1640,
+                "ceramic": 1270,
+                "ginseng": 1780,
+                "timber": 700,
+                "iron": 1060,
+                "spice": 1950,
+                "fish": 360,
+                "paper": 740,
+                "cotton": 1060,
+                "copper": 1190
+              },
+              "fukuoka": {
+                "rice": 640,
+                "tea": 770,
+                "silk": 1620,
+                "ceramic": 1130,
+                "ginseng": 2250,
+                "timber": 640,
+                "iron": 1080,
+                "spice": 1780,
+                "fish": 420,
+                "paper": 710,
+                "cotton": 1090,
+                "copper": 1250
+              },
+              "osaka": {
+                "rice": 660,
+                "tea": 830,
+                "silk": 1420,
+                "ceramic": 1050,
+                "ginseng": 2240,
+                "timber": 760,
+                "iron": 880,
+                "spice": 1690,
+                "fish": 490,
+                "paper": 690,
+                "cotton": 880,
+                "copper": 1020
+              },
+              "shanghai": {
+                "rice": 590,
+                "tea": 580,
+                "silk": 1150,
+                "ceramic": 940,
+                "ginseng": 2110,
+                "timber": 810,
+                "iron": 1140,
+                "spice": 1250,
+                "fish": 570,
+                "paper": 590,
+                "cotton": 750,
+                "copper": 1280
+              }
+            },
+            "marketDynamics": {
+              "seoul": {
+                "rice": {
+                  "stock": 79.6707306182138,
+                  "targetStock": 80,
+                  "demand": 74.79023736460319,
+                  "targetDemand": 74,
+                  "productionFactor": 1.1,
+                  "consumptionFactor": 1
+                },
+                "tea": {
+                  "stock": 53.87468976465416,
+                  "targetStock": 57,
+                  "demand": 103.13143125749662,
+                  "targetDemand": 103,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.1
+                },
+                "silk": {
+                  "stock": 57.65431759740004,
+                  "targetStock": 59,
+                  "demand": 86.89948706417185,
+                  "targetDemand": 95,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "ceramic": {
+                  "stock": 70.52950291670525,
+                  "targetStock": 70,
+                  "demand": 74.12826877701445,
+                  "targetDemand": 79,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "ginseng": {
+                  "stock": 86.57800731115108,
+                  "targetStock": 85,
+                  "demand": 84.35438191167617,
+                  "targetDemand": 75,
+                  "productionFactor": 1.25,
+                  "consumptionFactor": 1
+                },
+                "timber": {
+                  "stock": 58.01851033250728,
+                  "targetStock": 59,
+                  "demand": 97.28873560763198,
+                  "targetDemand": 95,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "iron": {
+                  "stock": 57.92630158080654,
+                  "targetStock": 57,
+                  "demand": 98.98984098492079,
+                  "targetDemand": 97,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "spice": {
+                  "stock": 48.165589215416354,
+                  "targetStock": 50,
+                  "demand": 128.1571293706683,
+                  "targetDemand": 129,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.28
+                },
+                "fish": {
+                  "stock": 60.020688899945526,
+                  "targetStock": 61,
+                  "demand": 91.64840341604553,
+                  "targetDemand": 92,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "paper": {
+                  "stock": 81.10724897176145,
+                  "targetStock": 82,
+                  "demand": 78.35479874151726,
+                  "targetDemand": 77,
+                  "productionFactor": 1.25,
+                  "consumptionFactor": 1
+                },
+                "cotton": {
+                  "stock": 57.7457857757293,
+                  "targetStock": 60,
+                  "demand": 100.71249807819417,
+                  "targetDemand": 94,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "copper": {
+                  "stock": 55.67083804386307,
+                  "targetStock": 55,
+                  "demand": 106.37840907051545,
+                  "targetDemand": 105,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.08
+                }
+              },
+              "busan": {
+                "rice": {
+                  "stock": 65.70138201502247,
+                  "targetStock": 66,
+                  "demand": 88.71386557197626,
+                  "targetDemand": 85,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "tea": {
+                  "stock": 60.914169182612625,
+                  "targetStock": 61,
+                  "demand": 101.48361501380204,
+                  "targetDemand": 92,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "silk": {
+                  "stock": 57.91724162763192,
+                  "targetStock": 56,
+                  "demand": 111.25591299657651,
+                  "targetDemand": 110,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.18
+                },
+                "ceramic": {
+                  "stock": 59.58211819463383,
+                  "targetStock": 61,
+                  "demand": 95.85905739921304,
+                  "targetDemand": 92,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "ginseng": {
+                  "stock": 65.98583996046678,
+                  "targetStock": 65,
+                  "demand": 77.64147052037701,
+                  "targetDemand": 85,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "timber": {
+                  "stock": 68.3584992507253,
+                  "targetStock": 68,
+                  "demand": 84.32102320512756,
+                  "targetDemand": 86,
+                  "productionFactor": 1.1,
+                  "consumptionFactor": 1
+                },
+                "iron": {
+                  "stock": 65.42393461377733,
+                  "targetStock": 63,
+                  "demand": 90.3662292345453,
+                  "targetDemand": 88,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "spice": {
+                  "stock": 54.06698376193038,
+                  "targetStock": 56,
+                  "demand": 115.40387231277478,
+                  "targetDemand": 106,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.12
+                },
+                "fish": {
+                  "stock": 118.89636916075796,
+                  "targetStock": 121,
+                  "demand": 55.28734007945121,
+                  "targetDemand": 60,
+                  "productionFactor": 1.55,
+                  "consumptionFactor": 1
+                },
+                "paper": {
+                  "stock": 60.47812673129854,
+                  "targetStock": 61,
+                  "demand": 92.80743152458217,
+                  "targetDemand": 91,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "cotton": {
+                  "stock": 57.375535915576506,
+                  "targetStock": 58,
+                  "demand": 93.54925946075888,
+                  "targetDemand": 101,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.1
+                },
+                "copper": {
+                  "stock": 62.595454592228926,
+                  "targetStock": 62,
+                  "demand": 89.15749173493276,
+                  "targetDemand": 90,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                }
+              },
+              "fukuoka": {
+                "rice": {
+                  "stock": 56.3185782205687,
+                  "targetStock": 58,
+                  "demand": 92.5563987843137,
+                  "targetDemand": 95,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "tea": {
+                  "stock": 80.92184922293866,
+                  "targetStock": 84,
+                  "demand": 75.41384236434288,
+                  "targetDemand": 77,
+                  "productionFactor": 1.3,
+                  "consumptionFactor": 1
+                },
+                "silk": {
+                  "stock": 55.07789696065465,
+                  "targetStock": 56,
+                  "demand": 104.54888562074802,
+                  "targetDemand": 106,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.12
+                },
+                "ceramic": {
+                  "stock": 65.74524160389896,
+                  "targetStock": 67,
+                  "demand": 87.53590059481274,
+                  "targetDemand": 83,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "ginseng": {
+                  "stock": 51.810745246253354,
+                  "targetStock": 52,
+                  "demand": 125.49751302323192,
+                  "targetDemand": 120,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.22
+                },
+                "timber": {
+                  "stock": 79.5291833005635,
+                  "targetStock": 79,
+                  "demand": 83.42282988077369,
+                  "targetDemand": 81,
+                  "productionFactor": 1.28,
+                  "consumptionFactor": 1
+                },
+                "iron": {
+                  "stock": 62.705628563160175,
+                  "targetStock": 61,
+                  "demand": 96.35015203175172,
+                  "targetDemand": 92,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "spice": {
+                  "stock": 55.268602440412245,
+                  "targetStock": 55,
+                  "demand": 97.35622310371473,
+                  "targetDemand": 102,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "fish": {
+                  "stock": 87.83355582658011,
+                  "targetStock": 87,
+                  "demand": 63.098183496500255,
+                  "targetDemand": 68,
+                  "productionFactor": 1.12,
+                  "consumptionFactor": 1
+                },
+                "paper": {
+                  "stock": 67.62443777147179,
+                  "targetStock": 67,
+                  "demand": 82.06264162510442,
+                  "targetDemand": 84,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "cotton": {
+                  "stock": 57.788453035069075,
+                  "targetStock": 57,
+                  "demand": 101.46842954576934,
+                  "targetDemand": 97,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "copper": {
+                  "stock": 63.86995703029388,
+                  "targetStock": 60,
+                  "demand": 92.14992260210671,
+                  "targetDemand": 94,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                }
+              },
+              "osaka": {
+                "rice": {
+                  "stock": 56.11846770824504,
+                  "targetStock": 56,
+                  "demand": 112.84659911138918,
+                  "targetDemand": 108,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.15
+                },
+                "tea": {
+                  "stock": 66.3131810704829,
+                  "targetStock": 67,
+                  "demand": 79.59541877305105,
+                  "targetDemand": 84,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "silk": {
+                  "stock": 66.81447646199953,
+                  "targetStock": 66,
+                  "demand": 78.86305690432931,
+                  "targetDemand": 85,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "ceramic": {
+                  "stock": 91.31055483921915,
+                  "targetStock": 88,
+                  "demand": 72.95685691297089,
+                  "targetDemand": 74,
+                  "productionFactor": 1.3,
+                  "consumptionFactor": 1
+                },
+                "ginseng": {
+                  "stock": 50.353745010144756,
+                  "targetStock": 52,
+                  "demand": 125.27461115477884,
+                  "targetDemand": 123,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.28
+                },
+                "timber": {
+                  "stock": 58.6878382943364,
+                  "targetStock": 58,
+                  "demand": 105.58102724998231,
+                  "targetDemand": 102,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.1
+                },
+                "iron": {
+                  "stock": 83.62571625423995,
+                  "targetStock": 85,
+                  "demand": 80.35490718511242,
+                  "targetDemand": 78,
+                  "productionFactor": 1.35,
+                  "consumptionFactor": 1
+                },
+                "spice": {
+                  "stock": 60.293701789636316,
+                  "targetStock": 60,
+                  "demand": 92.06165807892022,
+                  "targetDemand": 94,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "fish": {
+                  "stock": 67.40911237218846,
+                  "targetStock": 68,
+                  "demand": 79.32043492318627,
+                  "targetDemand": 82,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "paper": {
+                  "stock": 72.20494468141062,
+                  "targetStock": 70,
+                  "demand": 77.17596037096341,
+                  "targetDemand": 79,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "cotton": {
+                  "stock": 67.90514110327236,
+                  "targetStock": 68,
+                  "demand": 83.46490144231683,
+                  "targetDemand": 82,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "copper": {
+                  "stock": 82.68649208502487,
+                  "targetStock": 82,
+                  "demand": 74.83542164745653,
+                  "targetDemand": 77,
+                  "productionFactor": 1.25,
+                  "consumptionFactor": 1
+                }
+              },
+              "shanghai": {
+                "rice": {
+                  "stock": 67.19101060599047,
+                  "targetStock": 65,
+                  "demand": 86.52354522310995,
+                  "targetDemand": 86,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "tea": {
+                  "stock": 119.93918700019779,
+                  "targetStock": 120,
+                  "demand": 59.315748722924134,
+                  "targetDemand": 59,
+                  "productionFactor": 1.5,
+                  "consumptionFactor": 1
+                },
+                "silk": {
+                  "stock": 93.72015306415793,
+                  "targetStock": 93,
+                  "demand": 63.407588042407895,
+                  "targetDemand": 70,
+                  "productionFactor": 1.3,
+                  "consumptionFactor": 1
+                },
+                "ceramic": {
+                  "stock": 91.05773892584254,
+                  "targetStock": 91,
+                  "demand": 66.54839507946609,
+                  "targetDemand": 68,
+                  "productionFactor": 1.2,
+                  "consumptionFactor": 1
+                },
+                "ginseng": {
+                  "stock": 53.28315661152109,
+                  "targetStock": 54,
+                  "demand": 106.87912990109245,
+                  "targetDemand": 113,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.16
+                },
+                "timber": {
+                  "stock": 55.83344553630981,
+                  "targetStock": 55,
+                  "demand": 122.18734207567668,
+                  "targetDemand": 117,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.28
+                },
+                "iron": {
+                  "stock": 53.48225085815417,
+                  "targetStock": 55,
+                  "demand": 102.85988470353688,
+                  "targetDemand": 106,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1.1
+                },
+                "spice": {
+                  "stock": 76.36084480062011,
+                  "targetStock": 75,
+                  "demand": 73.52563794510685,
+                  "targetDemand": 75,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "fish": {
+                  "stock": 56.29728779398142,
+                  "targetStock": 57,
+                  "demand": 104.31855395069249,
+                  "targetDemand": 97,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "paper": {
+                  "stock": 79.87167596093508,
+                  "targetStock": 78,
+                  "demand": 66.97304026565253,
+                  "targetDemand": 71,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                },
+                "cotton": {
+                  "stock": 95.2635239222977,
+                  "targetStock": 97,
+                  "demand": 67.64927757647813,
+                  "targetDemand": 70,
+                  "productionFactor": 1.4,
+                  "consumptionFactor": 1
+                },
+                "copper": {
+                  "stock": 50.99197442567446,
+                  "targetStock": 57,
+                  "demand": 92.35904871843108,
+                  "targetDemand": 97,
+                  "productionFactor": 1,
+                  "consumptionFactor": 1
+                }
+              }
+            },
+            "events": [],
+            "routeEvents": [],
+            "logs": [
+              {
+                "day": 10,
+                "text": "서울 도착 · 2일 운송 완료"
+              },
+              {
+                "day": 8,
+                "text": "부산 → 서울 출발 · 2일 / ₩480"
+              },
+              {
+                "day": 2,
+                "text": "부산 도착 · 1일 운송 완료"
+              },
+              {
+                "day": 1,
+                "text": "서울 → 부산 출발 · 1일 / ₩380"
+              },
+              {
+                "day": 1,
+                "text": "정보망 업그레이드 · 지역 정보망 Lv.1"
+              },
+              {
+                "day": 1,
+                "text": "서울에서 작은 상인으로 거래를 시작했습니다."
+              }
+            ],
+            "gameOver": false,
+            "stats": {
+              "buys": 0,
+              "sells": 0,
+              "trips": 2,
+              "revenue": 0,
+              "realizedProfit": 0,
+              "transportCost": 860,
+              "unitsBought": 0,
+              "unitsSold": 0
+            }
+          },
+          "dailyHistory": [
+            {
+              "period": "day",
+              "index": 1,
+              "startDay": 1,
+              "endDay": 1,
+              "buys": 0,
+              "sells": 0,
+              "trips": 1,
+              "unitsBought": 0,
+              "unitsSold": 0,
+              "realizedProfit": 0,
+              "transportCost": 380,
+              "investmentCost": 6000,
+              "netProfit": -6380
+            },
+            {
+              "period": "day",
+              "index": 8,
+              "startDay": 8,
+              "endDay": 8,
+              "buys": 0,
+              "sells": 0,
+              "trips": 1,
+              "unitsBought": 0,
+              "unitsSold": 0,
+              "realizedProfit": 0,
+              "transportCost": 480,
+              "investmentCost": 0,
+              "netProfit": -480
+            }
+          ],
+          "weeklyHistory": [
+            {
+              "period": "week",
+              "index": 1,
+              "startDay": 1,
+              "endDay": 7,
+              "buys": 0,
+              "sells": 0,
+              "trips": 1,
+              "unitsBought": 0,
+              "unitsSold": 0,
+              "realizedProfit": 0,
+              "transportCost": 380,
+              "investmentCost": 6000,
+              "netProfit": -6380
+            },
+            {
+              "period": "week",
+              "index": 2,
+              "startDay": 8,
+              "endDay": 14,
+              "buys": 0,
+              "sells": 0,
+              "trips": 1,
+              "unitsBought": 0,
+              "unitsSold": 0,
+              "realizedProfit": 0,
+              "transportCost": 480,
+              "investmentCost": 0,
+              "netProfit": -480
+            }
+          ],
+          "localMarketDiary": {
+            "seoul": [
+              {
+                "day": 1,
+                "prices": {
+                  "rice": 520,
+                  "tea": 940,
+                  "silk": 1480,
+                  "ceramic": 1130,
+                  "ginseng": 1470,
+                  "timber": 760,
+                  "iron": 1140,
+                  "spice": 1920,
+                  "fish": 510,
+                  "paper": 690,
+                  "cotton": 1030,
+                  "copper": 1370
+                }
+              },
+              {
+                "day": 10,
+                "prices": {
+                  "rice": 510,
+                  "tea": 960,
+                  "silk": 1460,
+                  "ceramic": 1070,
+                  "ginseng": 1700,
+                  "timber": 740,
+                  "iron": 1180,
+                  "spice": 2090,
+                  "fish": 540,
+                  "paper": 670,
+                  "cotton": 1080,
+                  "copper": 1320
+                }
+              }
+            ],
+            "busan": [
+              {
+                "day": 2,
+                "prices": {
+                  "rice": 560,
+                  "tea": 920,
+                  "silk": 1720,
+                  "ceramic": 1310,
+                  "ginseng": 1760,
+                  "timber": 680,
+                  "iron": 1050,
+                  "spice": 1890,
+                  "fish": 370,
+                  "paper": 820,
+                  "cotton": 1080,
+                  "copper": 1180
+                }
+              },
+              {
+                "day": 3,
+                "prices": {
+                  "rice": 560,
+                  "tea": 890,
+                  "silk": 1720,
+                  "ceramic": 1340,
+                  "ginseng": 1780,
+                  "timber": 700,
+                  "iron": 1070,
+                  "spice": 1930,
+                  "fish": 370,
+                  "paper": 810,
+                  "cotton": 1080,
+                  "copper": 1190
+                }
+              },
+              {
+                "day": 4,
+                "prices": {
+                  "rice": 550,
+                  "tea": 940,
+                  "silk": 1730,
+                  "ceramic": 1320,
+                  "ginseng": 1760,
+                  "timber": 710,
+                  "iron": 1030,
+                  "spice": 1890,
+                  "fish": 360,
+                  "paper": 820,
+                  "cotton": 1070,
+                  "copper": 1200
+                }
+              },
+              {
+                "day": 5,
+                "prices": {
+                  "rice": 560,
+                  "tea": 930,
+                  "silk": 1720,
+                  "ceramic": 1350,
+                  "ginseng": 1710,
+                  "timber": 690,
+                  "iron": 990,
+                  "spice": 1970,
+                  "fish": 380,
+                  "paper": 800,
+                  "cotton": 1070,
+                  "copper": 1160
+                }
+              },
+              {
+                "day": 6,
+                "prices": {
+                  "rice": 580,
+                  "tea": 930,
+                  "silk": 1700,
+                  "ceramic": 1320,
+                  "ginseng": 1720,
+                  "timber": 720,
+                  "iron": 1010,
+                  "spice": 2010,
+                  "fish": 360,
+                  "paper": 780,
+                  "cotton": 1090,
+                  "copper": 1170
+                }
+              },
+              {
+                "day": 7,
+                "prices": {
+                  "rice": 590,
+                  "tea": 960,
+                  "silk": 1710,
+                  "ceramic": 1330,
+                  "ginseng": 1810,
+                  "timber": 740,
+                  "iron": 1010,
+                  "spice": 2050,
+                  "fish": 350,
+                  "paper": 780,
+                  "cotton": 1080,
+                  "copper": 1170
+                }
+              },
+              {
+                "day": 8,
+                "prices": {
+                  "rice": 590,
+                  "tea": 980,
+                  "silk": 1610,
+                  "ceramic": 1310,
+                  "ginseng": 1790,
+                  "timber": 720,
+                  "iron": 1010,
+                  "spice": 2100,
+                  "fish": 360,
+                  "paper": 780,
+                  "cotton": 1070,
+                  "copper": 1210
+                }
+              }
+            ]
+          },
+          "investmentTotal": 6000
+        },
+        "actions": []
+      },
+      "state": {
+        "nowMs": 1700000540000,
+        "msPerDay": 60000,
+        "nextTickAtMs": 1700000600000,
+        "recoveryTargetMs": null,
+        "transit": null,
+        "day": 10,
+        "cityId": "seoul",
+        "cash": 3140,
+        "cargoUsed": 0,
+        "capacity": 20,
+        "cargoUpgradeLevel": 0,
+        "intelLevel": 1,
+        "transportUpgradeLevel": 0,
+        "cargo": {},
+        "rngState": 1860961525,
+        "localPrices": {
+          "rice": 510,
+          "tea": 960,
+          "silk": 1460,
+          "ceramic": 1070,
+          "ginseng": 1700,
+          "timber": 740,
+          "iron": 1180,
+          "spice": 2090,
+          "fish": 540,
+          "paper": 670,
+          "cotton": 1080,
+          "copper": 1320
+        },
+        "ledger": {
+          "realizedProfit": 0,
+          "transportCost": 860,
+          "investmentCost": 6000,
+          "netProfit": -6860,
+          "recordedDays": 2,
+          "recordedWeeks": 2
+        }
+      }
+    }
+  ]
+}
